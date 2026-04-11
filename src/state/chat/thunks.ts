@@ -104,8 +104,17 @@ function applyWorksheetUpdate(update: WorksheetUpdatePayload, dispatch: AppDispa
 
 // ----------------------------------------------------------------------
 
+const MOCK_MODE = import.meta.env.VITE_MOCK_CHAT === 'true';
+
+/** Returns a canned echo response for local development (no API key needed). */
+function mockReply(userMessage: string): string {
+  return `[Mock] Du hast geschrieben: „${userMessage}"`;
+}
+
+// ----------------------------------------------------------------------
+
 export const sendMessage =
-  (body: string, senderId: string) =>
+  (body: string, senderId: string, audioUrl?: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     dispatch({ type: CHAT_API_PENDING });
     dispatch(
@@ -114,8 +123,23 @@ export const sendMessage =
         role: senderId === ASSISTANT_SENDER_ID ? 'assistant' : 'user',
         content: body,
         createdAt: Date.now(),
+        audioUrl,
       })
     );
+
+    if (MOCK_MODE) {
+      await new Promise((r) => setTimeout(r, 400)); // simulate network delay
+      dispatch(
+        chatMessageAdded({
+          id: crypto.randomUUID(),
+          role: 'assistant',
+          content: mockReply(body),
+          createdAt: Date.now(),
+        })
+      );
+      dispatch({ type: CHAT_API_SETTLED });
+      return;
+    }
 
     try {
       const state = getState();

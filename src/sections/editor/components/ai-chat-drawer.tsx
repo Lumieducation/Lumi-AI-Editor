@@ -67,9 +67,9 @@ export function AIChatDrawer({ open, onClose, onStartGuidedCreation }: AIChatDra
   const chatMessagesEndRef = React.useRef<HTMLDivElement>(null);
 
   const onTranscript = React.useCallback(
-    (text: string) => {
+    (text: string, audioUrl?: string) => {
       if (!text.trim() || !apiToken.trim()) return;
-      dispatch(sendMessage(text, 'user'));
+      dispatch(sendMessage(text, 'user', audioUrl));
     },
     [apiToken, dispatch]
   );
@@ -213,6 +213,12 @@ export function AIChatDrawer({ open, onClose, onStartGuidedCreation }: AIChatDra
                     >
                       {text}
                     </Typography>
+
+                    {msg.audioUrl && (
+                      <Box sx={{ mt: 1 }}>
+                        <audio controls src={msg.audioUrl} style={{ width: '100%', height: 32 }} />
+                      </Box>
+                    )}
                   </Paper>
 
                   {/* Per-message read-aloud button (assistant only) */}

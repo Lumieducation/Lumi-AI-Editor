@@ -7,8 +7,8 @@ type UseSpeechOptions = {
   apiToken: string;
   apiEndpoint: string;
   transcriptionLanguage: string;
-  /** Called with the final transcript when transcription completes. */
-  onTranscript: (text: string) => void;
+  /** Called with the final transcript (and optional audio blob URL in mock mode). */
+  onTranscript: (text: string, audioUrl?: string) => void;
 };
 
 type UseSpeechReturn = {
@@ -164,6 +164,15 @@ export function useSpeech({
     recorder.stopRecording(async () => {
       clearTimeout(transcribingTimeout);
       try {
+        // Mock mode: skip Whisper API and return a canned transcript
+        if (import.meta.env.VITE_MOCK_CHAT === 'true') {
+          await new Promise((r) => setTimeout(r, 300));
+          const blob = recorder.getBlob();
+          const audioUrl = URL.createObjectURL(blob);
+          onTranscriptRef.current('[Mock-Transkript] Testnachricht per Sprache', audioUrl);
+          return;
+        }
+
         const blob = recorder.getBlob();
         const ext = blob.type.includes('ogg') ? 'ogg' : 'webm';
 
