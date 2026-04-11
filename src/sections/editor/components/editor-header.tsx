@@ -4,6 +4,7 @@ import Button from '@mui/material/Button';
 import Tooltip from '@mui/material/Tooltip';
 import IconButton from '@mui/material/IconButton';
 import CircularProgress from '@mui/material/CircularProgress';
+import { useColorScheme } from '@mui/material/styles';
 
 import { Iconify } from 'src/components/iconify';
 
@@ -24,6 +25,10 @@ export function EditorHeader({
   onSettingsClick,
   onDownload,
 }: EditorHeaderProps) {
+  const { mode, systemMode, setMode } = useColorScheme();
+  const resolvedMode = mode === 'system' ? systemMode : mode;
+  const isDark = resolvedMode === 'dark';
+
   return (
     <Box
       sx={{
@@ -36,19 +41,27 @@ export function EditorHeader({
         borderColor: 'divider',
       }}
     >
-      <Tooltip title={apiToken ? 'KI-Einstellungen' : 'KI-Einstellungen – API-Token fehlt'}>
-        <Badge
-          variant="dot"
-          color="error"
-          invisible={!!apiToken}
-          overlap="circular"
-          anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-        >
-          <IconButton onClick={onSettingsClick}>
-            <Iconify icon="solar:settings-bold-duotone" width={22} />
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+        <Tooltip title={apiToken ? 'KI-Einstellungen' : 'KI-Einstellungen – API-Token fehlt'}>
+          <Badge
+            variant="dot"
+            color="error"
+            invisible={!!apiToken}
+            overlap="circular"
+            anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+          >
+            <IconButton onClick={onSettingsClick}>
+              <Iconify icon="solar:settings-bold-duotone" width={22} />
+            </IconButton>
+          </Badge>
+        </Tooltip>
+
+        <Tooltip title={isDark ? 'Helles Design' : 'Dunkles Design'}>
+          <IconButton onClick={() => setMode(isDark ? 'light' : 'dark')}>
+            <Iconify icon={isDark ? 'solar:sun-bold' : 'solar:moon-bold'} width={22} />
           </IconButton>
-        </Badge>
-      </Tooltip>
+        </Tooltip>
+      </Box>
 
       <Button
         variant="contained"
