@@ -19,9 +19,19 @@ const localStoragePersistenceMiddleware: Middleware = (storeApi) => (next) => (a
   ) {
     const { apiConfig } = state.lumiEditor;
     if (typeof window !== 'undefined') {
-      localStorage.setItem('api_provider', apiConfig.provider);
-      localStorage.setItem('api_endpoint', apiConfig.apiEndpoint);
-      localStorage.setItem('api_token', apiConfig.apiToken);
+      localStorage.setItem('api_provider', JSON.stringify(apiConfig.provider));
+      localStorage.setItem('api_endpoint', JSON.stringify(apiConfig.apiEndpoint));
+      localStorage.setItem('api_token', JSON.stringify(apiConfig.apiToken));
+    }
+  }
+  if (action.type === 'CHAT_SYSTEM_PROMPT_CHANGED') {
+    if (typeof window !== 'undefined') {
+      const prompt = state.chat.customSystemPrompt;
+      if (prompt === null) {
+        localStorage.removeItem('custom_system_prompt');
+      } else {
+        localStorage.setItem('custom_system_prompt', JSON.stringify(prompt));
+      }
     }
   }
   return result;

@@ -47,6 +47,7 @@ import { EditorCanvas } from './components/editor-canvas';
 import { AIChatHandle } from './components/ai-chat-handle';
 import { AIChatDrawer } from './components/ai-chat-drawer';
 import { TurnIntoMenu } from './components/turn-into-menu';
+import { AISettingsDialog } from './components/ai-settings-dialog';
 import { SystemPromptDialog } from './components/system-prompt-dialog';
 import { generateH5PPackage, downloadH5PPackage } from '../../utils/h5p-generator';
 
@@ -67,6 +68,9 @@ function EditorPage() {
   const chatMessages = useSelector(selectChatMessages);
   const customSystemPrompt = useSelector(selectCustomSystemPrompt);
   const readAloudEnabled = useSelector(selectReadAloudEnabled);
+
+  // Local UI state - AI Settings Dialog
+  const [aiSettingsDialogOpen, setAiSettingsDialogOpen] = React.useState(false);
 
   // Local UI state - System Prompt Dialog
   const [systemPromptDialogOpen, setSystemPromptDialogOpen] = React.useState(false);
@@ -326,16 +330,10 @@ function EditorPage() {
       >
         {/* Header */}
         <EditorHeader
-          provider={provider}
-          apiEndpoint={apiEndpoint}
           apiToken={apiToken}
-          hasCustomSystemPrompt={customSystemPrompt !== null}
           downloadLoading={downloadLoading}
           hasContent={hasContent}
-          onProviderChange={(newProvider) => dispatch(providerChanged(newProvider))}
-          onEndpointChange={(endpoint) => dispatch(apiEndpointChanged(endpoint))}
-          onTokenChange={(token) => dispatch(apiTokenChanged(token))}
-          onSystemPromptEdit={() => setSystemPromptDialogOpen(true)}
+          onSettingsClick={() => setAiSettingsDialogOpen(true)}
           onDownload={handleDownload}
         />
 
@@ -455,6 +453,22 @@ function EditorPage() {
           if (menus.contentMenu.contentId)
             handleAITurnInto(menus.contentMenu.contentId, contentType);
         }}
+      />
+
+      {/* AI Settings Dialog */}
+      <AISettingsDialog
+        open={aiSettingsDialogOpen}
+        provider={provider}
+        apiEndpoint={apiEndpoint}
+        apiToken={apiToken}
+        hasCustomSystemPrompt={customSystemPrompt !== null}
+        onClose={() => setAiSettingsDialogOpen(false)}
+        onSave={(newProvider, newEndpoint, newToken) => {
+          dispatch(providerChanged(newProvider));
+          dispatch(apiEndpointChanged(newEndpoint));
+          dispatch(apiTokenChanged(newToken));
+        }}
+        onSystemPromptEdit={() => setSystemPromptDialogOpen(true)}
       />
 
       {/* System Prompt Dialog */}
