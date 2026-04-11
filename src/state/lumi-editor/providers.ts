@@ -7,6 +7,7 @@ export const PROVIDERS: Record<ProviderType, ProviderConfig> = {
     name: 'OpenAI',
     endpoint: 'https://api.openai.com/v1/chat/completions',
     requiresModel: true,
+    defaultModel: 'gpt-4o',
   },
 };
 

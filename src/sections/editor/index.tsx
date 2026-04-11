@@ -7,21 +7,19 @@ import Snackbar from '@mui/material/Snackbar';
 import { sendMessage } from 'src/state/chat/thunks';
 import { useSelector, useDispatch } from 'src/state';
 import { buildSystemPrompt } from 'src/state/chat/prompts';
-import { chatReadAloudToggled } from 'src/state/chat/actions';
 import { CHAT_SYSTEM_PROMPT_CHANGED } from 'src/state/chat/action-types';
 import { generateText, generateQuestion } from 'src/state/lumi-editor/lumiEditorThunks';
-import {
-  selectChatLoading,
-  selectChatMessages,
-  selectCustomSystemPrompt,
-  selectReadAloudEnabled,
-} from 'src/state/chat/selectors';
+import { selectCustomSystemPrompt } from 'src/state/chat/selectors';
 import {
   selectTitle,
   selectProvider,
   selectApiToken,
+  selectApiModel,
+  selectTranscriptionLanguage,
   providerChanged,
   apiTokenChanged,
+  apiModelChanged,
+  transcriptionLanguageChanged,
   selectHasContent,
   selectApiEndpoint,
   apiEndpointChanged,
@@ -36,7 +34,6 @@ import {
 } from 'src/state/lumi-editor';
 
 import { useMenus } from './hooks/use-menus';
-import { useSpeech } from './hooks/use-speech';
 import { metadata, drawerWidth } from './constants';
 import { useDragDrop } from './hooks/use-drag-drop';
 import { CommandMenu } from './components/command-menu';
@@ -62,12 +59,12 @@ function EditorPage() {
   const provider = useSelector(selectProvider);
   const apiEndpoint = useSelector(selectApiEndpoint);
   const apiToken = useSelector(selectApiToken);
+  const apiModel = useSelector(selectApiModel);
+  const transcriptionLanguage = useSelector(selectTranscriptionLanguage);
   const title = useSelector(selectTitle);
   const content = useSelector(selectOrderedContent);
   const hasContent = useSelector(selectHasContent);
-  const chatMessages = useSelector(selectChatMessages);
   const customSystemPrompt = useSelector(selectCustomSystemPrompt);
-  const readAloudEnabled = useSelector(selectReadAloudEnabled);
 
   // Local UI state - AI Settings Dialog
   const [aiSettingsDialogOpen, setAiSettingsDialogOpen] = React.useState(false);
@@ -77,28 +74,6 @@ function EditorPage() {
 
   // Local UI state - Chat
   const [chatDrawerOpen, setChatDrawerOpen] = React.useState(false);
-  const [chatInput, setChatInput] = React.useState('');
-  const chatLoading = useSelector(selectChatLoading);
-  const chatMessagesEndRef = React.useRef<HTMLDivElement>(null);
-
-  // Speech (STT + TTS)
-  const speech = useSpeech({
-    onTranscript: (text) => setChatInput(text),
-  });
-
-  // Auto-read the latest assistant message when read-aloud is enabled
-  const lastMessageRef = React.useRef<string | null>(null);
-  React.useEffect(() => {
-    if (!readAloudEnabled) return;
-    const last = chatMessages[chatMessages.length - 1];
-    if (!last || last.role !== 'assistant') return;
-    if (last.id === lastMessageRef.current) return;
-    lastMessageRef.current = last.id;
-    // Strip suggestion markers before speaking
-    const text = last.content.replace(/\[VORSCHLÄGE:.*?\]/s, '').trim();
-    speech.speak(text, last.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chatMessages, readAloudEnabled]);
 
   // Local UI state - Snackbar
   const [snackbar, setSnackbar] = React.useState<{
@@ -121,11 +96,6 @@ function EditorPage() {
   const menus = useMenus();
   const focusState = useFocusState();
   const dragDrop = useDragDrop(content, (newContent) => dispatch(worksheetContentsSet(newContent)));
-
-  // Auto-scroll chat
-  React.useEffect(() => {
-    chatMessagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chatMessages]);
 
   // Download handler
   const handleDownload = async () => {
@@ -267,13 +237,6 @@ function EditorPage() {
     dispatch(sendMessage('Hilf mir bitte ein Arbeitsblatt zu erstellen.', 'user'));
   };
 
-  const handleSendChatMessage = () => {
-    if (!apiToken.trim() || !chatInput.trim()) return;
-    const userInput = chatInput;
-    setChatInput('');
-    dispatch(sendMessage(userInput, 'user'));
-  };
-
   // Command menu handlers
   const handleCommandSelect = (option: CommandOption) => {
     if (menus.commandMenu.contentId === null) return;
@@ -381,34 +344,8 @@ function EditorPage() {
       {/* AI Chat Drawer */}
       <AIChatDrawer
         open={chatDrawerOpen}
-        apiToken={apiToken}
-        chatMessages={chatMessages}
-        chatInput={chatInput}
-        chatLoading={chatLoading}
-        chatMessagesEndRef={chatMessagesEndRef}
-        readAloudEnabled={readAloudEnabled}
-        isListening={speech.isListening}
-        isSpeaking={speech.isSpeaking}
-        speakingMessageId={speech.speakingId}
-        sttSupported={speech.sttSupported}
-        ttsSupported={speech.ttsSupported}
         onClose={() => setChatDrawerOpen(false)}
-        onChatInputChange={setChatInput}
-        onSendMessage={handleSendChatMessage}
         onStartGuidedCreation={startGuidedCreation}
-        onSuggestionClick={(text) => {
-          dispatch(sendMessage(text, 'user'));
-        }}
-        onReadAloudToggle={() => dispatch(chatReadAloudToggled())}
-        onMicClick={() => {
-          if (speech.isListening) {
-            speech.stopListening();
-          } else {
-            speech.startListening();
-          }
-        }}
-        onSpeakMessage={speech.speak}
-        onStopSpeaking={speech.stopSpeaking}
       />
 
       {/* Command Menu */}
@@ -461,12 +398,16 @@ function EditorPage() {
         provider={provider}
         apiEndpoint={apiEndpoint}
         apiToken={apiToken}
+        apiModel={apiModel}
+        transcriptionLanguage={transcriptionLanguage}
         hasCustomSystemPrompt={customSystemPrompt !== null}
         onClose={() => setAiSettingsDialogOpen(false)}
-        onSave={(newProvider, newEndpoint, newToken) => {
+        onSave={(newProvider, newEndpoint, newToken, newModel, newLanguage) => {
           dispatch(providerChanged(newProvider));
           dispatch(apiEndpointChanged(newEndpoint));
           dispatch(apiTokenChanged(newToken));
+          dispatch(apiModelChanged(newModel));
+          dispatch(transcriptionLanguageChanged(newLanguage));
         }}
         onSystemPromptEdit={() => setSystemPromptDialogOpen(true)}
       />

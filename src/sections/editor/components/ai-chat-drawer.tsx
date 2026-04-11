@@ -1,3 +1,5 @@
+import * as React from 'react';
+
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
@@ -12,10 +14,22 @@ import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { Iconify } from 'src/components/iconify';
+import { sendMessage } from 'src/state/chat/thunks';
+import { useSelector, useDispatch } from 'src/state';
+import { chatReadAloudToggled } from 'src/state/chat/actions';
+import {
+  selectChatLoading,
+  selectChatMessages,
+  selectReadAloudEnabled,
+} from 'src/state/chat/selectors';
+import {
+  selectApiToken,
+  selectApiEndpoint,
+  selectTranscriptionLanguage,
+} from 'src/state/lumi-editor';
 
+import { useSpeech } from '../hooks/use-speech';
 import { drawerWidth } from '../constants';
-
-import type { ChatMessage } from '../types';
 
 // ----------------------------------------------------------------------
 
@@ -35,51 +49,58 @@ function parseMessage(content: string): { text: string; suggestions: string[] } 
 
 type AIChatDrawerProps = {
   open: boolean;
-  apiToken: string;
-  chatMessages: ChatMessage[];
-  chatInput: string;
-  chatLoading: boolean;
-  chatMessagesEndRef: React.RefObject<HTMLDivElement | null>;
-  readAloudEnabled: boolean;
-  isListening: boolean;
-  isSpeaking: boolean;
-  speakingMessageId: string | null;
-  sttSupported: boolean;
-  ttsSupported: boolean;
   onClose: () => void;
-  onChatInputChange: (value: string) => void;
-  onSendMessage: () => void;
   onStartGuidedCreation: () => void;
-  onSuggestionClick: (text: string) => void;
-  onReadAloudToggle: () => void;
-  onMicClick: () => void;
-  onSpeakMessage: (text: string, id: string) => void;
-  onStopSpeaking: () => void;
 };
 
-export function AIChatDrawer({
-  open,
-  apiToken,
-  chatMessages,
-  chatInput,
-  chatLoading,
-  chatMessagesEndRef,
-  readAloudEnabled,
-  isListening,
-  isSpeaking,
-  speakingMessageId,
-  sttSupported,
-  ttsSupported,
-  onClose,
-  onChatInputChange,
-  onSendMessage,
-  onStartGuidedCreation,
-  onSuggestionClick,
-  onReadAloudToggle,
-  onMicClick,
-  onSpeakMessage,
-  onStopSpeaking,
-}: AIChatDrawerProps) {
+export function AIChatDrawer({ open, onClose, onStartGuidedCreation }: AIChatDrawerProps) {
+  const dispatch = useDispatch();
+
+  const apiToken = useSelector(selectApiToken);
+  const apiEndpoint = useSelector(selectApiEndpoint);
+  const transcriptionLanguage = useSelector(selectTranscriptionLanguage);
+  const chatMessages = useSelector(selectChatMessages);
+  const chatLoading = useSelector(selectChatLoading);
+  const readAloudEnabled = useSelector(selectReadAloudEnabled);
+
+  const [chatInput, setChatInput] = React.useState('');
+  const chatMessagesEndRef = React.useRef<HTMLDivElement>(null);
+
+  const onTranscript = React.useCallback(
+    (text: string) => {
+      if (!text.trim() || !apiToken.trim()) return;
+      dispatch(sendMessage(text, 'user'));
+    },
+    [apiToken, dispatch]
+  );
+
+  const speech = useSpeech({ apiToken, apiEndpoint, transcriptionLanguage, onTranscript });
+
+  // Auto-read the latest assistant message when read-aloud is enabled
+  const lastReadMessageRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!readAloudEnabled) return;
+    const last = chatMessages[chatMessages.length - 1];
+    if (!last || last.role !== 'assistant') return;
+    if (last.id === lastReadMessageRef.current) return;
+    lastReadMessageRef.current = last.id;
+    const text = last.content.replace(/\[VORSCHLÄGE:.*?\]/s, '').trim();
+    speech.speak(text, last.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chatMessages, readAloudEnabled]);
+
+  // Auto-scroll to latest message
+  React.useEffect(() => {
+    chatMessagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [chatMessages]);
+
+  const handleSend = () => {
+    if (!apiToken.trim() || !chatInput.trim()) return;
+    const userInput = chatInput;
+    setChatInput('');
+    dispatch(sendMessage(userInput, 'user'));
+  };
+
   return (
     <Drawer
       sx={{
@@ -99,14 +120,14 @@ export function AIChatDrawer({
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
           <Typography variant="h6">KI-Assistent</Typography>
           <Stack direction="row" alignItems="center" spacing={0.5}>
-            {ttsSupported && (
+            {speech.ttsSupported && (
               <Tooltip
                 title={readAloudEnabled ? 'Vorlesen deaktivieren' : 'Antworten vorlesen'}
                 placement="bottom"
               >
                 <IconButton
                   size="small"
-                  onClick={onReadAloudToggle}
+                  onClick={() => dispatch(chatReadAloudToggled())}
                   color={readAloudEnabled ? 'primary' : 'default'}
                   aria-label={readAloudEnabled ? 'Vorlesen deaktivieren' : 'Antworten vorlesen'}
                   aria-pressed={readAloudEnabled}
@@ -159,7 +180,7 @@ export function AIChatDrawer({
             chatMessages.map((msg) => {
               const { text, suggestions } = parseMessage(msg.content);
               const isAssistant = msg.role === 'assistant';
-              const isThisMessageSpeaking = speakingMessageId === msg.id;
+              const isThisMessageSpeaking = speech.speakingId === msg.id;
 
               return (
                 <Box
@@ -195,7 +216,7 @@ export function AIChatDrawer({
                   </Paper>
 
                   {/* Per-message read-aloud button (assistant only) */}
-                  {isAssistant && ttsSupported && (
+                  {isAssistant && speech.ttsSupported && (
                     <Box sx={{ mt: 0.25 }}>
                       <Tooltip
                         title={isThisMessageSpeaking ? 'Vorlesen stoppen' : 'Vorlesen'}
@@ -204,7 +225,9 @@ export function AIChatDrawer({
                         <IconButton
                           size="small"
                           onClick={() =>
-                            isThisMessageSpeaking ? onStopSpeaking() : onSpeakMessage(text, msg.id)
+                            isThisMessageSpeaking
+                              ? speech.stopSpeaking()
+                              : speech.speak(text, msg.id)
                           }
                           aria-label={isThisMessageSpeaking ? 'Vorlesen stoppen' : 'Vorlesen'}
                           sx={{ opacity: 0.6, '&:hover': { opacity: 1 } }}
@@ -230,7 +253,7 @@ export function AIChatDrawer({
                           label={s}
                           size="small"
                           variant="outlined"
-                          onClick={() => onSuggestionClick(s)}
+                          onClick={() => dispatch(sendMessage(s, 'user'))}
                           sx={{ cursor: 'pointer' }}
                         />
                       ))}
@@ -264,25 +287,50 @@ export function AIChatDrawer({
           <div ref={chatMessagesEndRef} />
         </Box>
 
-        {/* Listening indicator */}
-        {isListening && (
+        {/* Listening / transcribing indicator */}
+        {(speech.isListening || speech.isTranscribing) && (
           <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1.5, mb: 0.5 }}>
-            <Box
-              sx={{
-                width: 8,
-                height: 8,
-                borderRadius: '50%',
-                bgcolor: 'error.main',
-                animation: 'pulse 1.2s ease-in-out infinite',
-                '@keyframes pulse': {
-                  '0%, 100%': { opacity: 1 },
-                  '50%': { opacity: 0.3 },
-                },
-              }}
-            />
+            {speech.isTranscribing ? (
+              <CircularProgress size={10} />
+            ) : (
+              <Box
+                sx={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  bgcolor: 'error.main',
+                  animation: 'pulse 1.2s ease-in-out infinite',
+                  '@keyframes pulse': {
+                    '0%, 100%': { opacity: 1 },
+                    '50%': { opacity: 0.3 },
+                  },
+                }}
+              />
+            )}
             <Typography variant="caption" color="text.secondary">
-              Sprachaufnahme läuft…
+              {speech.isTranscribing ? 'Transkription läuft…' : 'Sprachaufnahme läuft…'}
             </Typography>
+            {speech.isListening && (
+              <Box
+                sx={{
+                  flex: 1,
+                  height: 4,
+                  borderRadius: 1,
+                  bgcolor: 'action.hover',
+                  overflow: 'hidden',
+                }}
+              >
+                <Box
+                  sx={{
+                    height: '100%',
+                    borderRadius: 1,
+                    bgcolor: speech.audioLevel > 0.05 ? 'error.main' : 'text.disabled',
+                    width: `${Math.min(speech.audioLevel * 100, 100)}%`,
+                    transition: 'width 0.1s ease, background-color 0.2s',
+                  }}
+                />
+              </Box>
+            )}
           </Stack>
         )}
 
@@ -293,31 +341,46 @@ export function AIChatDrawer({
           variant="outlined"
           size="small"
           value={chatInput}
-          onChange={(e) => onChatInputChange(e.target.value)}
+          onChange={(e) => setChatInput(e.target.value)}
           disabled={chatLoading || !apiToken}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
-              onSendMessage();
+              handleSend();
             }
           }}
-          sx={{ mt: isListening ? 0 : 2 }}
+          sx={{ mt: speech.isListening || speech.isTranscribing ? 0 : 2 }}
           slotProps={{
             input: {
-              startAdornment: sttSupported ? (
-                <Tooltip title={isListening ? 'Aufnahme stoppen' : 'Spracheingabe'} placement="top">
+              startAdornment: speech.sttSupported ? (
+                <Tooltip
+                  title={speech.isListening ? 'Aufnahme stoppen' : 'Spracheingabe'}
+                  placement="top"
+                >
                   <span>
                     <IconButton
                       size="small"
-                      onClick={onMicClick}
-                      disabled={chatLoading || !apiToken}
-                      color={isListening ? 'error' : 'default'}
-                      aria-label={isListening ? 'Aufnahme stoppen' : 'Spracheingabe starten'}
-                      aria-pressed={isListening}
+                      onClick={() => {
+                        console.log('Mic button clicked. Current state:', {
+                          isListening: speech.isListening,
+                          isTranscribing: speech.isTranscribing,
+                        });
+                        if (speech.isListening) {
+                          speech.stopListening();
+                        } else {
+                          speech.startListening();
+                        }
+                      }}
+                      disabled={chatLoading || !apiToken || speech.isTranscribing}
+                      color={speech.isListening ? 'error' : 'default'}
+                      aria-label={speech.isListening ? 'Aufnahme stoppen' : 'Spracheingabe starten'}
+                      aria-pressed={speech.isListening}
                       sx={{ mr: 0.5 }}
                     >
                       <Iconify
-                        icon={isListening ? 'solar:microphone-bold' : 'solar:microphone-linear'}
+                        icon={
+                          speech.isListening ? 'solar:microphone-bold' : 'solar:microphone-linear'
+                        }
                         width={20}
                       />
                     </IconButton>
@@ -327,7 +390,7 @@ export function AIChatDrawer({
               endAdornment: (
                 <IconButton
                   color="primary"
-                  onClick={onSendMessage}
+                  onClick={handleSend}
                   disabled={chatLoading || !apiToken || !chatInput.trim()}
                   aria-label="Nachricht senden"
                 >

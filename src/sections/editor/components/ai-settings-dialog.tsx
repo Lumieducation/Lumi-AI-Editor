@@ -29,9 +29,11 @@ type Props = {
   provider: ProviderType;
   apiEndpoint: string;
   apiToken: string;
+  apiModel: string;
+  transcriptionLanguage: string;
   hasCustomSystemPrompt: boolean;
   onClose: () => void;
-  onSave: (provider: ProviderType, endpoint: string, token: string) => void;
+  onSave: (provider: ProviderType, endpoint: string, token: string, model: string, language: string) => void;
   onSystemPromptEdit: () => void;
 };
 
@@ -40,6 +42,8 @@ export function AISettingsDialog({
   provider,
   apiEndpoint,
   apiToken,
+  apiModel,
+  transcriptionLanguage,
   hasCustomSystemPrompt,
   onClose,
   onSave,
@@ -48,6 +52,8 @@ export function AISettingsDialog({
   const [localProvider, setLocalProvider] = React.useState<ProviderType>(provider);
   const [localEndpoint, setLocalEndpoint] = React.useState(apiEndpoint);
   const [localToken, setLocalToken] = React.useState(apiToken);
+  const [localModel, setLocalModel] = React.useState(apiModel);
+  const [localLanguage, setLocalLanguage] = React.useState(transcriptionLanguage);
   const [showToken, setShowToken] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
 
@@ -56,10 +62,12 @@ export function AISettingsDialog({
       setLocalProvider(provider);
       setLocalEndpoint(apiEndpoint);
       setLocalToken(apiToken);
+      setLocalModel(apiModel);
+      setLocalLanguage(transcriptionLanguage);
       setShowToken(false);
       setSubmitted(false);
     }
-  }, [open, provider, apiEndpoint, apiToken]);
+  }, [open, provider, apiEndpoint, apiToken, apiModel, transcriptionLanguage]);
 
   const endpointError = submitted && !localEndpoint.trim();
   const tokenError = submitted && !localToken.trim();
@@ -67,12 +75,13 @@ export function AISettingsDialog({
   const handleProviderChange = (newProvider: ProviderType) => {
     setLocalProvider(newProvider);
     setLocalEndpoint(PROVIDERS[newProvider].endpoint);
+    setLocalModel(PROVIDERS[newProvider].defaultModel);
   };
 
   const handleSave = () => {
     setSubmitted(true);
     if (!localEndpoint.trim() || !localToken.trim()) return;
-    onSave(localProvider, localEndpoint, localToken);
+    onSave(localProvider, localEndpoint, localToken, localModel, localLanguage);
     onClose();
   };
 
@@ -106,6 +115,25 @@ export function AISettingsDialog({
             placeholder="https://api.openai.com/v1/chat/completions"
             error={endpointError}
             helperText={endpointError ? 'API Endpoint ist erforderlich' : undefined}
+          />
+
+          <TextField
+            size="small"
+            fullWidth
+            label="Modell"
+            value={localModel}
+            onChange={(e) => setLocalModel(e.target.value)}
+            placeholder="gpt-4o"
+          />
+
+          <TextField
+            size="small"
+            fullWidth
+            label="Transkriptionssprache"
+            value={localLanguage}
+            onChange={(e) => setLocalLanguage(e.target.value)}
+            placeholder="de"
+            helperText="ISO-639-1 Sprachcode (z.B. de, en, fr)"
           />
 
           <TextField

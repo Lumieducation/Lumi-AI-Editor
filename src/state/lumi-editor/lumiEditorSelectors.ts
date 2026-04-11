@@ -20,6 +20,10 @@ export const selectApiEndpoint = createSelector([selectApiConfig], (config) => c
 
 export const selectApiToken = createSelector([selectApiConfig], (config) => config.apiToken);
 
+export const selectApiModel = createSelector([selectApiConfig], (config) => config.apiModel);
+
+export const selectTranscriptionLanguage = createSelector([selectApiConfig], (config) => config.transcriptionLanguage);
+
 // Worksheet
 export const selectTitle = (state: RootState) => selectLumiEditorState(state).title;
 

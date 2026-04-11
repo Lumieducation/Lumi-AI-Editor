@@ -35,6 +35,8 @@ export const initialState: LumiEditorState = {
     provider: validProvider,
     apiEndpoint: loadFromLocalStorage('api_endpoint', PROVIDERS[validProvider].endpoint),
     apiToken: loadFromLocalStorage('api_token', ''),
+    apiModel: loadFromLocalStorage('api_model', PROVIDERS[validProvider].defaultModel),
+    transcriptionLanguage: loadFromLocalStorage('transcription_language', 'de'),
   },
   title: '',
   content: {},
@@ -54,12 +56,19 @@ export const lumiEditorSlice = createSlice({
     providerChanged: (state, action: PayloadAction<ProviderType>) => {
       state.apiConfig.provider = action.payload;
       state.apiConfig.apiEndpoint = PROVIDERS[action.payload].endpoint;
+      state.apiConfig.apiModel = PROVIDERS[action.payload].defaultModel;
     },
     apiEndpointChanged: (state, action: PayloadAction<string>) => {
       state.apiConfig.apiEndpoint = action.payload;
     },
     apiTokenChanged: (state, action: PayloadAction<string>) => {
       state.apiConfig.apiToken = action.payload;
+    },
+    apiModelChanged: (state, action: PayloadAction<string>) => {
+      state.apiConfig.apiModel = action.payload;
+    },
+    transcriptionLanguageChanged: (state, action: PayloadAction<string>) => {
+      state.apiConfig.transcriptionLanguage = action.payload;
     },
 
     // Worksheet
@@ -171,6 +180,8 @@ export const {
   providerChanged,
   apiEndpointChanged,
   apiTokenChanged,
+  apiModelChanged,
+  transcriptionLanguageChanged,
   worksheetReset,
   worksheetTitleChanged,
   worksheetContentAdded,

@@ -6,6 +6,7 @@ export interface ProviderConfig {
   name: string;
   endpoint: string;
   requiresModel: boolean;
+  defaultModel: string;
 }
 
 export interface TextContent {
@@ -42,6 +43,8 @@ export interface LumiEditorState {
     provider: ProviderType;
     apiEndpoint: string;
     apiToken: string;
+    apiModel: string;
+    transcriptionLanguage: string;
   };
   title: string;
   content: {

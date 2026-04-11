@@ -15,13 +15,17 @@ const localStoragePersistenceMiddleware: Middleware = (storeApi) => (next) => (a
   if (
     action.type === 'lumiEditor/providerChanged' ||
     action.type === 'lumiEditor/apiEndpointChanged' ||
-    action.type === 'lumiEditor/apiTokenChanged'
+    action.type === 'lumiEditor/apiTokenChanged' ||
+    action.type === 'lumiEditor/apiModelChanged' ||
+    action.type === 'lumiEditor/transcriptionLanguageChanged'
   ) {
     const { apiConfig } = state.lumiEditor;
     if (typeof window !== 'undefined') {
       localStorage.setItem('api_provider', JSON.stringify(apiConfig.provider));
       localStorage.setItem('api_endpoint', JSON.stringify(apiConfig.apiEndpoint));
       localStorage.setItem('api_token', JSON.stringify(apiConfig.apiToken));
+      localStorage.setItem('api_model', JSON.stringify(apiConfig.apiModel));
+      localStorage.setItem('transcription_language', JSON.stringify(apiConfig.transcriptionLanguage));
     }
   }
   if (action.type === 'CHAT_SYSTEM_PROMPT_CHANGED') {

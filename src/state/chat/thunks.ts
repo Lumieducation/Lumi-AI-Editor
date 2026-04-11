@@ -6,6 +6,7 @@ import { worksheetContentsSet, worksheetTitleChanged } from 'src/state/lumi-edit
 import {
   selectTitle,
   selectApiToken,
+  selectApiModel,
   selectProvider,
   selectApiEndpoint,
   selectOrderedContent,
@@ -121,6 +122,7 @@ export const sendMessage =
       const { messages } = state.chat;
       const apiToken = selectApiToken(state);
       const apiEndpoint = selectApiEndpoint(state);
+      const apiModel = selectApiModel(state);
       const provider = selectProvider(state);
       const title = selectTitle(state);
       const content = selectOrderedContent(state);
@@ -145,7 +147,7 @@ export const sendMessage =
       };
 
       if (PROVIDERS[provider].requiresModel) {
-        requestBody.model = 'gpt-5.4';
+        requestBody.model = apiModel;
       }
 
       const response = await fetch(apiEndpoint, {
