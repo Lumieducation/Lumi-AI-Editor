@@ -39,7 +39,8 @@ export function WelcomeState({ onStartGuidedCreation }: WelcomeStateProps) {
           py: 1.5,
           fontSize: '1rem',
           '&:hover': {
-            background: (theme) => `linear-gradient(135deg, ${theme.palette.primary.dark}, #2980B9)`,
+            background: (theme) =>
+              `linear-gradient(135deg, ${theme.palette.primary.dark}, #2980B9)`,
           },
         }}
       >

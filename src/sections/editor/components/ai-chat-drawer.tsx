@@ -23,7 +23,10 @@ import type { ChatMessage } from '../types';
 function parseMessage(content: string): { text: string; suggestions: string[] } {
   const match = content.match(/\[VORSCHLÄGE:\s*(.+?)\]/s);
   if (!match) return { text: content.trim(), suggestions: [] };
-  const suggestions = match[1].split('|').map((s) => s.trim()).filter(Boolean);
+  const suggestions = match[1]
+    .split('|')
+    .map((s) => s.trim())
+    .filter(Boolean);
   const text = content.replace(match[0], '').trim();
   return { text, suggestions };
 }
@@ -161,7 +164,10 @@ export function AIChatDrawer({
               return (
                 <Box
                   key={msg.id}
-                  sx={{ alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '85%' }}
+                  sx={{
+                    alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
+                    maxWidth: '85%',
+                  }}
                 >
                   <Paper
                     sx={{
@@ -198,9 +204,7 @@ export function AIChatDrawer({
                         <IconButton
                           size="small"
                           onClick={() =>
-                            isThisMessageSpeaking
-                              ? onStopSpeaking()
-                              : onSpeakMessage(text, msg.id)
+                            isThisMessageSpeaking ? onStopSpeaking() : onSpeakMessage(text, msg.id)
                           }
                           aria-label={isThisMessageSpeaking ? 'Vorlesen stoppen' : 'Vorlesen'}
                           sx={{ opacity: 0.6, '&:hover': { opacity: 1 } }}
@@ -301,10 +305,7 @@ export function AIChatDrawer({
           slotProps={{
             input: {
               startAdornment: sttSupported ? (
-                <Tooltip
-                  title={isListening ? 'Aufnahme stoppen' : 'Spracheingabe'}
-                  placement="top"
-                >
+                <Tooltip title={isListening ? 'Aufnahme stoppen' : 'Spracheingabe'} placement="top">
                   <span>
                     <IconButton
                       size="small"

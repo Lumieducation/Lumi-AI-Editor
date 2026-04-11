@@ -20,20 +20,20 @@ type Props = {
 
 export function SystemPromptDialog({ open, customPrompt, defaultPrompt, onClose, onSave }: Props) {
   const [value, setValue] = React.useState('');
-  const defaultAtOpen = React.useRef('');
+  const [defaultAtOpen, setDefaultAtOpen] = React.useState('');
 
   React.useEffect(() => {
     if (open) {
       const initial = customPrompt ?? defaultPrompt;
       setValue(initial);
-      defaultAtOpen.current = defaultPrompt;
+      setDefaultAtOpen(defaultPrompt);
     }
   }, [open, customPrompt, defaultPrompt]);
 
-  const isDefault = value === defaultAtOpen.current;
+  const isDefault = value === defaultAtOpen;
 
   const handleReset = () => {
-    setValue(defaultAtOpen.current);
+    setValue(defaultAtOpen);
   };
 
   const handleSave = () => {
@@ -47,8 +47,8 @@ export function SystemPromptDialog({ open, customPrompt, defaultPrompt, onClose,
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           Passen Sie den Systemprompt für diese Sitzung an. Wenn kein benutzerdefinierter Prompt
-          gesetzt ist, wird der Standardprompt verwendet. Änderungen gelten nur bis zum Neuladen
-          der Seite.
+          gesetzt ist, wird der Standardprompt verwendet. Änderungen gelten nur bis zum Neuladen der
+          Seite.
         </Typography>
         <TextField
           multiline

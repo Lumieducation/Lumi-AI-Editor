@@ -51,11 +51,18 @@ export function useAiChat(
 
   const startGuidedCreation = () => {
     if (!apiToken.trim()) {
-      setSnackbar({ open: true, message: 'Bitte geben Sie Ihren API-Token ein', severity: 'error' });
+      setSnackbar({
+        open: true,
+        message: 'Bitte geben Sie Ihren API-Token ein',
+        severity: 'error',
+      });
       return;
     }
     setChatMessages([
-      makeMsg('assistant', 'Hallo! Ich helfe dir beim Erstellen eines Arbeitsblatts. Lass uns mit den Grundlagen beginnen.\n\nWelches Thema soll dein Arbeitsblatt behandeln?'),
+      makeMsg(
+        'assistant',
+        'Hallo! Ich helfe dir beim Erstellen eines Arbeitsblatts. Lass uns mit den Grundlagen beginnen.\n\nWelches Thema soll dein Arbeitsblatt behandeln?'
+      ),
     ]);
     setCreationState({ step: 'asking_topic', topic: '', audience: '' });
     setChatDrawerOpen(true);
@@ -63,7 +70,11 @@ export function useAiChat(
 
   const handleSendChatMessage = async () => {
     if (!apiToken.trim()) {
-      setSnackbar({ open: true, message: 'Bitte geben Sie Ihren API-Token ein', severity: 'error' });
+      setSnackbar({
+        open: true,
+        message: 'Bitte geben Sie Ihren API-Token ein',
+        severity: 'error',
+      });
       return;
     }
     if (!chatInput.trim()) return;
@@ -79,7 +90,10 @@ export function useAiChat(
         setCreationState((prev) => ({ ...prev, step: 'asking_audience', topic: userInput }));
         setChatMessages((prev) => [
           ...prev,
-          makeMsg('assistant', `Super! Dein Arbeitsblatt wird sich mit "${userInput}" befassen.\n\nWer ist die Zielgruppe?`),
+          makeMsg(
+            'assistant',
+            `Super! Dein Arbeitsblatt wird sich mit "${userInput}" befassen.\n\nWer ist die Zielgruppe?`
+          ),
         ]);
         setChatLoading(false);
         return;
@@ -91,7 +105,10 @@ export function useAiChat(
         setCreationState((prev) => ({ ...prev, step: 'generating', audience }));
         setChatMessages((prev) => [
           ...prev,
-          makeMsg('assistant', `Perfekt! Ich erstelle jetzt ein Arbeitsblatt über "${topic}" für ${audience}. Das kann einen Moment dauern...`),
+          makeMsg(
+            'assistant',
+            `Perfekt! Ich erstelle jetzt ein Arbeitsblatt über "${topic}" für ${audience}. Das kann einen Moment dauern...`
+          ),
         ]);
 
         const generatePrompt = `Du erstellst ein Bildungs-Arbeitsblatt für Thema: ${topic}, Zielgruppe: ${audience}.`;
@@ -115,14 +132,22 @@ export function useAiChat(
         const jsonMatches = assistantContent.matchAll(/```json\n([\s\S]*?)\n```/g);
         let commandCount = 0;
         for (const match of jsonMatches) {
-          try { executeCommand(JSON.parse(match[1])); commandCount++; } catch { /* ignore */ }
+          try {
+            executeCommand(JSON.parse(match[1]));
+            commandCount++;
+          } catch {
+            /* ignore */
+          }
         }
 
         setChatMessages((prev) => [
           ...prev,
-          makeMsg('assistant', commandCount > 0
-            ? `Fertig! Ich habe einen Entwurf mit ${commandCount} Elementen erstellt.`
-            : `Ideen generiert. ${assistantContent}`),
+          makeMsg(
+            'assistant',
+            commandCount > 0
+              ? `Fertig! Ich habe einen Entwurf mit ${commandCount} Elementen erstellt.`
+              : `Ideen generiert. ${assistantContent}`
+          ),
         ]);
         setCreationState({ step: 'done', topic, audience });
         setChatLoading(false);
@@ -151,12 +176,19 @@ export function useAiChat(
 
       const jsonMatch = assistantContent.match(/```json\n([\s\S]*?)\n```/);
       if (jsonMatch) {
-        try { executeCommand(JSON.parse(jsonMatch[1])); } catch { /* ignore */ }
+        try {
+          executeCommand(JSON.parse(jsonMatch[1]));
+        } catch {
+          /* ignore */
+        }
       }
     } catch (error) {
       setChatMessages((prev) => [
         ...prev,
-        makeMsg('assistant', `Error: ${error instanceof Error ? error.message : 'Failed to get response'}`),
+        makeMsg(
+          'assistant',
+          `Error: ${error instanceof Error ? error.message : 'Failed to get response'}`
+        ),
       ]);
       if (creationState.step === 'generating') {
         setCreationState((prev) => ({ ...prev, step: 'asking_audience' }));

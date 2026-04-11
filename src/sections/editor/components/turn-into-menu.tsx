@@ -21,7 +21,13 @@ type TurnIntoMenuProps = {
   onAITransform: (contentType: ContentType) => void;
 };
 
-export function TurnIntoMenu({ anchorEl, onClose, onMouseLeave, onSelect, onAITransform }: TurnIntoMenuProps) {
+export function TurnIntoMenu({
+  anchorEl,
+  onClose,
+  onMouseLeave,
+  onSelect,
+  onAITransform,
+}: TurnIntoMenuProps) {
   return (
     <Menu
       anchorEl={anchorEl}

@@ -92,7 +92,11 @@ export function EditorHeader({
           slotProps={{
             input: {
               startAdornment: (
-                <Iconify icon="solar:shield-check-bold" width={20} sx={{ mr: 1, color: 'text.secondary' }} />
+                <Iconify
+                  icon="solar:shield-check-bold"
+                  width={20}
+                  sx={{ mr: 1, color: 'text.secondary' }}
+                />
               ),
             },
           }}
@@ -105,7 +109,9 @@ export function EditorHeader({
             icon={<Iconify icon="solar:check-circle-bold" width={16} />}
           />
         )}
-        <Tooltip title={hasCustomSystemPrompt ? 'Systemprompt (angepasst)' : 'Systemprompt bearbeiten'}>
+        <Tooltip
+          title={hasCustomSystemPrompt ? 'Systemprompt (angepasst)' : 'Systemprompt bearbeiten'}
+        >
           <Button
             size="small"
             variant={hasCustomSystemPrompt ? 'contained' : 'outlined'}

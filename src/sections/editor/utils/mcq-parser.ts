@@ -20,9 +20,10 @@ export function mcqToText(item: Content): string {
  * Parses text format into multiple-choice question structure
  * Format: first line is question, subsequent lines are answers (correct answers prefixed with *)
  */
-export function textToMcq(
-  textValue: string
-): { question: string; answers: Array<{ text: string; correct: boolean }> } {
+export function textToMcq(textValue: string): {
+  question: string;
+  answers: Array<{ text: string; correct: boolean }>;
+} {
   const lines = textValue.split('\n').filter((line) => line.trim());
   const question = lines[0] || '';
   const answers = lines.slice(1).map((line) => {

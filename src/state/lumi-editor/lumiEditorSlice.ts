@@ -4,11 +4,20 @@ import { createSlice } from '@reduxjs/toolkit';
 
 import { PROVIDERS, DEFAULT_PROVIDER } from './providers';
 
-import type { ID, Content, Freetext, TextContent, ProviderType, FillInTheBlanks, LumiEditorState, MultipleChoiceContent } from './types';
+import type {
+  ID,
+  Content,
+  Freetext,
+  TextContent,
+  ProviderType,
+  FillInTheBlanks,
+  LumiEditorState,
+  MultipleChoiceContent,
+} from './types';
 
 // ----------------------------------------------------------------------
 
-const loadFromLocalStorage = <T,>(key: string, defaultValue: T): T => {
+const loadFromLocalStorage = <T>(key: string, defaultValue: T): T => {
   if (typeof window === 'undefined') return defaultValue;
   try {
     const stored = localStorage.getItem(key);

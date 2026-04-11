@@ -1,11 +1,15 @@
 import type { RootState, AppDispatch } from 'src/state';
 import type { Content } from 'src/state/lumi-editor/types';
 
-import axios from 'axios';
-
 import { PROVIDERS } from 'src/state/lumi-editor/providers';
 import { worksheetContentsSet, worksheetTitleChanged } from 'src/state/lumi-editor/lumiEditorSlice';
-import { selectTitle, selectApiToken, selectProvider, selectApiEndpoint, selectOrderedContent } from 'src/state/lumi-editor/lumiEditorSelectors';
+import {
+  selectTitle,
+  selectApiToken,
+  selectProvider,
+  selectApiEndpoint,
+  selectOrderedContent,
+} from 'src/state/lumi-editor/lumiEditorSelectors';
 
 import { chatMessageAdded } from './actions';
 import { buildSystemPrompt } from './prompts';
@@ -60,9 +64,10 @@ function extractWorksheetBlock(raw: string): {
 
   // Find the closing ] of the outer marker; if missing, strip to end of string
   const blockEnd = raw.indexOf(']', jsonEnd);
-  const displayText = blockEnd === -1
-    ? raw.slice(0, blockStart).trim()
-    : (raw.slice(0, blockStart) + raw.slice(blockEnd + 1)).trim();
+  const displayText =
+    blockEnd === -1
+      ? raw.slice(0, blockStart).trim()
+      : (raw.slice(0, blockStart) + raw.slice(blockEnd + 1)).trim();
 
   try {
     const payload = JSON.parse(raw.slice(jsonStart, jsonEnd + 1)) as WorksheetUpdatePayload;
@@ -143,14 +148,17 @@ export const sendMessage =
         requestBody.model = 'gpt-5.4';
       }
 
-      const response = await axios.post(apiEndpoint, requestBody, {
+      const response = await fetch(apiEndpoint, {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiToken}`,
         },
+        body: JSON.stringify(requestBody),
       });
 
-      const rawReply: string = response.data.choices[0].message.content;
+      const data = await response.json();
+      const rawReply: string = data.choices[0].message.content;
 
       // Strip worksheet block from chat text and apply update if parseable
       const { displayText: reply, payload } = extractWorksheetBlock(rawReply);

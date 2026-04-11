@@ -45,24 +45,20 @@ export const selectHasContent = createSelector(
   (title, content) => content.length > 0 || title.trim() !== ''
 );
 
-export const selectHasAnyContent = createSelector(
-  [selectLumiEditorState],
-  (editor): boolean => {
-    if (editor.title.trim().length > 0) return true;
-    return editor.structure.some((id) => {
-      const item = editor.content[id];
-      if (!item) return false;
-      return (
-        (item.type === 'text' && item.text.trim().length > 0) ||
-        (item.type === 'multiple-choice' &&
-          (item.question.trim().length > 0 ||
-            item.answers.some((a) => a.text.trim().length > 0))) ||
-        (item.type === 'fill-in-the-blanks' && item.text.trim().length > 0) ||
-        (item.type === 'freetext' && item.task.trim().length > 0)
-      );
-    });
-  }
-);
+export const selectHasAnyContent = createSelector([selectLumiEditorState], (editor): boolean => {
+  if (editor.title.trim().length > 0) return true;
+  return editor.structure.some((id) => {
+    const item = editor.content[id];
+    if (!item) return false;
+    return (
+      (item.type === 'text' && item.text.trim().length > 0) ||
+      (item.type === 'multiple-choice' &&
+        (item.question.trim().length > 0 || item.answers.some((a) => a.text.trim().length > 0))) ||
+      (item.type === 'fill-in-the-blanks' && item.text.trim().length > 0) ||
+      (item.type === 'freetext' && item.task.trim().length > 0)
+    );
+  });
+});
 
 // UI state
 export const selectContentLoading = (state: RootState, contentId: ID): boolean =>

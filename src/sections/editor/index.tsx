@@ -9,10 +9,7 @@ import { useSelector, useDispatch } from 'src/state';
 import { buildSystemPrompt } from 'src/state/chat/prompts';
 import { chatReadAloudToggled } from 'src/state/chat/actions';
 import { CHAT_SYSTEM_PROMPT_CHANGED } from 'src/state/chat/action-types';
-import {
-  generateText,
-  generateQuestion,
-} from 'src/state/lumi-editor/lumiEditorThunks';
+import { generateText, generateQuestion } from 'src/state/lumi-editor/lumiEditorThunks';
 import {
   selectChatLoading,
   selectChatMessages,
@@ -119,9 +116,7 @@ function EditorPage() {
   // Hooks for transient UI state
   const menus = useMenus();
   const focusState = useFocusState();
-  const dragDrop = useDragDrop(content, (newContent) =>
-    dispatch(worksheetContentsSet(newContent))
-  );
+  const dragDrop = useDragDrop(content, (newContent) => dispatch(worksheetContentsSet(newContent)));
 
   // Auto-scroll chat
   React.useEffect(() => {
@@ -135,7 +130,11 @@ function EditorPage() {
       setSnackbar({ open: true, message: 'H5P-Paket wird vorbereitet...', severity: 'info' });
       const h5pBlob = await generateH5PPackage(title, content);
       downloadH5PPackage(h5pBlob, title.trim() || 'interactive-book');
-      setSnackbar({ open: true, message: 'H5P-Paket erfolgreich heruntergeladen!', severity: 'success' });
+      setSnackbar({
+        open: true,
+        message: 'H5P-Paket erfolgreich heruntergeladen!',
+        severity: 'success',
+      });
     } catch (error) {
       setSnackbar({
         open: true,
@@ -153,7 +152,11 @@ function EditorPage() {
     targetContentId: string | null
   ) => {
     if (!apiToken.trim()) {
-      setSnackbar({ open: true, message: 'Bitte geben Sie einen API-Token ein', severity: 'error' });
+      setSnackbar({
+        open: true,
+        message: 'Bitte geben Sie einen API-Token ein',
+        severity: 'error',
+      });
       return;
     }
     const skeletonId = `skeleton-${Date.now()}`;
@@ -180,7 +183,8 @@ function EditorPage() {
       }
       setSnackbar({
         open: true,
-        message: mode === 'transform' ? 'Inhalt erfolgreich umgewandelt' : 'Frage erfolgreich generiert',
+        message:
+          mode === 'transform' ? 'Inhalt erfolgreich umgewandelt' : 'Frage erfolgreich generiert',
         severity: 'success',
       });
     } catch (error) {
@@ -199,7 +203,11 @@ function EditorPage() {
     targetContentId: string | null
   ) => {
     if (!apiToken.trim()) {
-      setSnackbar({ open: true, message: 'Bitte geben Sie einen API-Token ein', severity: 'error' });
+      setSnackbar({
+        open: true,
+        message: 'Bitte geben Sie einen API-Token ein',
+        severity: 'error',
+      });
       return;
     }
     const skeletonId = `skeleton-${Date.now()}`;
@@ -226,7 +234,8 @@ function EditorPage() {
       }
       setSnackbar({
         open: true,
-        message: mode === 'transform' ? 'Inhalt erfolgreich umgewandelt' : 'Text erfolgreich generiert',
+        message:
+          mode === 'transform' ? 'Inhalt erfolgreich umgewandelt' : 'Text erfolgreich generiert',
         severity: 'success',
       });
     } catch (error) {
@@ -243,7 +252,11 @@ function EditorPage() {
   // Chat handlers
   const startGuidedCreation = () => {
     if (!apiToken.trim()) {
-      setSnackbar({ open: true, message: 'Bitte geben Sie Ihren API-Token ein', severity: 'error' });
+      setSnackbar({
+        open: true,
+        message: 'Bitte geben Sie Ihren API-Token ein',
+        severity: 'error',
+      });
       return;
     }
     setChatDrawerOpen(true);
@@ -439,7 +452,8 @@ function EditorPage() {
           if (menus.contentMenu.contentId) handleTurnInto(menus.contentMenu.contentId, contentType);
         }}
         onAITransform={(contentType) => {
-          if (menus.contentMenu.contentId) handleAITurnInto(menus.contentMenu.contentId, contentType);
+          if (menus.contentMenu.contentId)
+            handleAITurnInto(menus.contentMenu.contentId, contentType);
         }}
       />
 
