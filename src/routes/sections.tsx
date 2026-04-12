@@ -1,7 +1,6 @@
 import type { RouteObject } from 'react-router';
 
 import { lazy, Suspense } from 'react';
-import { Outlet } from 'react-router-dom';
 import { varAlpha } from 'minimal-shared/utils';
 
 import Box from '@mui/material/Box';
@@ -11,6 +10,7 @@ import LinearProgress, { linearProgressClasses } from '@mui/material/LinearProgr
 
 export const HomePage = lazy(() => import('src/pages/home'));
 export const DatenschutzPage = lazy(() => import('src/pages/datenschutz'));
+export const ImpressumPage = lazy(() => import('src/pages/impressum'));
 export const Page404 = lazy(() => import('src/pages/page-not-found'));
 
 const renderFallback = () => (
@@ -47,6 +47,14 @@ export const routesSection: RouteObject[] = [
     element: (
       <Suspense fallback={renderFallback()}>
         <DatenschutzPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: 'impressum',
+    element: (
+      <Suspense fallback={renderFallback()}>
+        <ImpressumPage />
       </Suspense>
     ),
   },

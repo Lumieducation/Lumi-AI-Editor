@@ -108,7 +108,7 @@ function EditorPage() {
       <title>{metadata.title}</title>
       <DatenschutzDialog />
 
-      <Box sx={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <EditorHeader
           showEditor={showEditor}
           showCanvas={showCanvas}
