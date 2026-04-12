@@ -49,7 +49,7 @@ function EditorPage() {
                 sx={{
                   width: PANEL_WIDTH,
                   flexShrink: 0,
-                  overflowY: 'auto',
+                  overflow: 'hidden',
                   display: 'flex',
                   flexDirection: 'column',
                 }}

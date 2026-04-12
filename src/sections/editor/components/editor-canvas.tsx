@@ -4,15 +4,20 @@ import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Paper from '@mui/material/Paper';
+import Button from '@mui/material/Button';
+import Divider from '@mui/material/Divider';
 import Snackbar from '@mui/material/Snackbar';
 import Container from '@mui/material/Container';
 import InputBase from '@mui/material/InputBase';
 import Typography from '@mui/material/Typography';
+import CircularProgress from '@mui/material/CircularProgress';
 
+import { Iconify } from 'src/components/iconify';
 import { useSelector, useDispatch } from 'src/state';
 import {
   selectTitle,
   selectApiToken,
+  selectHasContent,
   selectOrderedContent,
   createContentHelper,
   worksheetContentsSet,
@@ -23,6 +28,7 @@ import {
   worksheetContentDuplicated,
 } from 'src/state/lumi-editor';
 import { generateText, generateQuestion } from 'src/state/lumi-editor/lumiEditorThunks';
+import { generateH5PPackage, downloadH5PPackage } from 'src/utils/h5p-generator';
 
 import { ContentItem } from './content-item';
 import { WelcomeState } from './welcome-state';
@@ -51,13 +57,33 @@ export function EditorCanvas({ onStartGuidedCreation }: EditorCanvasProps) {
   const title = useSelector(selectTitle);
   const content = useSelector(selectOrderedContent);
   const apiToken = useSelector(selectApiToken);
+  const hasContent = useSelector(selectHasContent);
 
   const [generatingSkeletons, setGeneratingSkeletons] = React.useState<GeneratingSkeleton[]>([]);
+  const [downloadLoading, setDownloadLoading] = React.useState(false);
   const [snackbar, setSnackbar] = React.useState<{
     open: boolean;
     message: string;
     severity: 'success' | 'error' | 'info';
   }>({ open: false, message: '', severity: 'success' });
+
+  const handleDownload = async () => {
+    setDownloadLoading(true);
+    try {
+      setSnackbar({ open: true, message: 'H5P-Paket wird vorbereitet...', severity: 'info' });
+      const h5pBlob = await generateH5PPackage(title, content);
+      downloadH5PPackage(h5pBlob, title.trim() || 'interactive-book');
+      setSnackbar({ open: true, message: 'H5P-Paket erfolgreich heruntergeladen!', severity: 'success' });
+    } catch (error) {
+      setSnackbar({
+        open: true,
+        message: `Fehler: ${error instanceof Error ? error.message : 'Unbekannter Fehler'}`,
+        severity: 'error',
+      });
+    } finally {
+      setDownloadLoading(false);
+    }
+  };
 
   const menus = useMenus();
   const focusState = useFocusState();
@@ -235,101 +261,125 @@ export function EditorCanvas({ onStartGuidedCreation }: EditorCanvasProps) {
 
   return (
     <>
-      <Box sx={{ py: 4 }}>
-        <Paper
-          sx={{ margin: 'auto', padding: 2.5, width: '100%', maxWidth: '1000px' }}
-          elevation={5}
-        >
-          <Container maxWidth="md" sx={{ py: { xs: 4, md: 6 } }}>
-            <Stack spacing={3}>
-              <InputBase
-                value={title}
-                onChange={(e) => dispatch(worksheetTitleChanged(e.target.value))}
-                placeholder="Titel"
-                fullWidth
-                sx={{
-                  backgroundColor: 'transparent',
-                  '& input': { fontSize: 36, fontWeight: 700, lineHeight: 1.2 },
-                }}
-              />
+      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+        {/* Scrollable content */}
+        <Box sx={{ flex: 1, overflowY: 'auto', py: 3, px: 2 }}>
+          <Paper sx={{ padding: 2.5 }} elevation={5}>
+            <Container maxWidth="md" sx={{ py: { xs: 2, md: 3 } }}>
+              <Stack spacing={3}>
+                <InputBase
+                  value={title}
+                  onChange={(e) => dispatch(worksheetTitleChanged(e.target.value))}
+                  placeholder="Titel"
+                  fullWidth
+                  sx={{
+                    backgroundColor: 'transparent',
+                    '& input': { fontSize: 36, fontWeight: 700, lineHeight: 1.2 },
+                  }}
+                />
 
-              <Stack spacing={2}>
-                {content.length === 0 && generatingSkeletons.length === 0 ? (
-                  !title || title.trim() === '' ? (
-                    <WelcomeState onStartGuidedCreation={onStartGuidedCreation} />
+                <Stack spacing={2}>
+                  {content.length === 0 && generatingSkeletons.length === 0 ? (
+                    !title || title.trim() === '' ? (
+                      <WelcomeState onStartGuidedCreation={onStartGuidedCreation} />
+                    ) : (
+                      <ContentOptionsGrid
+                        onCreateContent={handleWelcomeContentCreate}
+                        onOpenAiDialog={(contentType) => {
+                          if (contentType === 'multiple-choice') {
+                            handleGenerateQuestion('create', null);
+                          } else {
+                            handleGenerateText('create', null);
+                          }
+                        }}
+                      />
+                    )
                   ) : (
-                    <ContentOptionsGrid
-                      onCreateContent={handleWelcomeContentCreate}
-                      onOpenAiDialog={(contentType) => {
-                        if (contentType === 'multiple-choice') {
-                          handleGenerateQuestion('create', null);
-                        } else {
-                          handleGenerateText('create', null);
-                        }
-                      }}
-                    />
-                  )
-                ) : (
-                  <>
-                    {generatingSkeletons
-                      .filter((s) => s.mode === 'create')
-                      .map((s) => (
-                        <ContentSkeleton key={s.id} type={s.type} />
-                      ))}
+                    <>
+                      {generatingSkeletons
+                        .filter((s) => s.mode === 'create')
+                        .map((s) => (
+                          <ContentSkeleton key={s.id} type={s.type} />
+                        ))}
 
-                    {content.map((item) => {
-                      const isActive =
-                        focusState.focusedTextId === item.id ||
-                        focusState.focusedMCQId === item.id;
-                      const isDropTarget = dragDrop.dropTargetId === item.id;
-                      const transformSkeleton = generatingSkeletons.find(
-                        (s) => s.mode === 'transform' && s.targetContentId === item.id
-                      );
+                      {content.map((item) => {
+                        const isActive =
+                          focusState.focusedTextId === item.id ||
+                          focusState.focusedMCQId === item.id;
+                        const isDropTarget = dragDrop.dropTargetId === item.id;
+                        const transformSkeleton = generatingSkeletons.find(
+                          (s) => s.mode === 'transform' && s.targetContentId === item.id
+                        );
 
-                      return (
-                        <React.Fragment key={item.id}>
-                          {transformSkeleton ? (
-                            <ContentSkeleton type={transformSkeleton.type} />
-                          ) : (
-                            <ContentItem
-                              item={item}
-                              isActive={isActive}
-                              isDropTarget={isDropTarget}
-                              dropPosition={dragDrop.dropPosition}
-                              onDelete={() => dispatch(worksheetContentDeleted(item.id))}
-                              onAddBelow={(e) =>
-                                menus.setCommandMenu({
-                                  anchor: e.currentTarget,
-                                  contentId: item.id,
-                                  mode: 'addBelow',
-                                })
-                              }
-                              onMenuOpen={(e) =>
-                                menus.setContentMenu({ anchor: e.currentTarget, contentId: item.id })
-                              }
-                              onDragStart={(e) => dragDrop.handleDragStart(e, item.id)}
-                              onDragEnd={() => dragDrop.setDragId(null)}
-                              onDragOver={(e) => dragDrop.handleDragOver(e, item.id)}
-                              onDrop={(e) => dragDrop.handleDrop(e, item.id)}
-                            >
-                              {renderContentItem(item)}
-                            </ContentItem>
-                          )}
+                        return (
+                          <React.Fragment key={item.id}>
+                            {transformSkeleton ? (
+                              <ContentSkeleton type={transformSkeleton.type} />
+                            ) : (
+                              <ContentItem
+                                item={item}
+                                isActive={isActive}
+                                isDropTarget={isDropTarget}
+                                dropPosition={dragDrop.dropPosition}
+                                onDelete={() => dispatch(worksheetContentDeleted(item.id))}
+                                onAddBelow={(e) =>
+                                  menus.setCommandMenu({
+                                    anchor: e.currentTarget,
+                                    contentId: item.id,
+                                    mode: 'addBelow',
+                                  })
+                                }
+                                onMenuOpen={(e) =>
+                                  menus.setContentMenu({
+                                    anchor: e.currentTarget,
+                                    contentId: item.id,
+                                  })
+                                }
+                                onDragStart={(e) => dragDrop.handleDragStart(e, item.id)}
+                                onDragEnd={() => dragDrop.setDragId(null)}
+                                onDragOver={(e) => dragDrop.handleDragOver(e, item.id)}
+                                onDrop={(e) => dragDrop.handleDrop(e, item.id)}
+                              >
+                                {renderContentItem(item)}
+                              </ContentItem>
+                            )}
 
-                          {generatingSkeletons
-                            .filter((s) => s.mode === 'addBelow' && s.targetContentId === item.id)
-                            .map((s) => (
-                              <ContentSkeleton key={s.id} type={s.type} />
-                            ))}
-                        </React.Fragment>
-                      );
-                    })}
-                  </>
-                )}
+                            {generatingSkeletons
+                              .filter(
+                                (s) => s.mode === 'addBelow' && s.targetContentId === item.id
+                              )
+                              .map((s) => (
+                                <ContentSkeleton key={s.id} type={s.type} />
+                              ))}
+                          </React.Fragment>
+                        );
+                      })}
+                    </>
+                  )}
+                </Stack>
               </Stack>
-            </Stack>
-          </Container>
-        </Paper>
+            </Container>
+          </Paper>
+        </Box>
+
+        {/* Pinned download button */}
+        <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>
+          <Button
+            variant="contained"
+            fullWidth
+            startIcon={
+              downloadLoading ? (
+                <CircularProgress size={18} color="inherit" />
+              ) : (
+                <Iconify icon="solar:download-bold" width={18} />
+              )
+            }
+            onClick={handleDownload}
+            disabled={!hasContent || downloadLoading}
+          >
+            {downloadLoading ? 'Wird vorbereitet...' : 'Als H5P herunterladen'}
+          </Button>
+        </Box>
       </Box>
 
       <CommandMenu
