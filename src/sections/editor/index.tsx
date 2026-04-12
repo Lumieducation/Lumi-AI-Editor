@@ -15,6 +15,7 @@ import { ChatPanel } from './components/chat-panel';
 import { EditorHeader } from './components/editor-header';
 import { EditorCanvas } from './components/editor-canvas';
 import { PreviewCanvas } from './components/preview-canvas';
+import { DatenschutzDialog } from './components/datenschutz-dialog';
 
 // ----------------------------------------------------------------------
 
@@ -105,6 +106,7 @@ function EditorPage() {
   return (
     <>
       <title>{metadata.title}</title>
+      <DatenschutzDialog />
 
       <Box sx={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <EditorHeader

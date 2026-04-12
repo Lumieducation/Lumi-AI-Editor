@@ -15,6 +15,7 @@ import { selectApiToken } from 'src/state/lumi-editor';
 
 import { AISettingsDialog } from './ai-settings-dialog';
 import { SystemPromptDialog } from './system-prompt-dialog';
+import ThemeToggle from 'src/components/theme/theme-toggle';
 
 // ----------------------------------------------------------------------
 
@@ -84,21 +85,6 @@ export function EditorHeader({
 
         {/* Right: settings & theme */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-          <Button
-            size="large"
-            variant="text"
-            color="inherit"
-            startIcon={<Iconify icon={isDark ? 'solar:sun-bold' : 'solar:moon-bold'} width={18} />}
-            onClick={() => setMode(isDark ? 'light' : 'dark')}
-          >
-            <Box sx={{ position: 'relative' }}>
-              <Box sx={{ visibility: 'hidden' }}>Dunkel</Box>
-              <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center' }}>
-                {isDark ? 'Hell' : 'Dunkel'}
-              </Box>
-            </Box>
-          </Button>
-
           <Badge
             variant="dot"
             color="error"
@@ -116,6 +102,7 @@ export function EditorHeader({
               KI-Einstellungen
             </Button>
           </Badge>
+          <ThemeToggle />
         </Box>
       </Box>
 

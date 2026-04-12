@@ -126,9 +126,9 @@ export function ChatPanel({ onStartGuidedCreation }: ChatPanelProps) {
               />
             }
             aria-pressed={readAloudEnabled}
-            sx={{ width: 190, justifyContent: 'flex-start' }}
+            sx={{ width: 220, justifyContent: 'flex-start' }}
           >
-            {readAloudEnabled ? 'Vorlesen deaktivieren' : 'Antworten vorlesen'}
+            {readAloudEnabled ? 'Vorlesen deaktivieren' : 'Alle Antworten vorlesen'}
           </Button>
         )}
       </Box>
@@ -350,7 +350,9 @@ export function ChatPanel({ onStartGuidedCreation }: ChatPanelProps) {
             <Button
               variant="outlined"
               color={speech.isListening ? 'error' : 'inherit'}
-              onClick={() => (speech.isListening ? speech.stopListening() : speech.startListening())}
+              onClick={() =>
+                speech.isListening ? speech.stopListening() : speech.startListening()
+              }
               disabled={chatLoading || !apiToken || speech.isTranscribing}
               aria-label={speech.isListening ? 'Aufnahme stoppen' : 'Spracheingabe starten'}
               aria-pressed={speech.isListening}

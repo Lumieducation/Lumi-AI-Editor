@@ -10,6 +10,7 @@ import LinearProgress, { linearProgressClasses } from '@mui/material/LinearProgr
 // ----------------------------------------------------------------------
 
 export const HomePage = lazy(() => import('src/pages/home'));
+export const DatenschutzPage = lazy(() => import('src/pages/datenschutz'));
 export const Page404 = lazy(() => import('src/pages/page-not-found'));
 
 const renderFallback = () => (
@@ -38,6 +39,14 @@ export const routesSection: RouteObject[] = [
     element: (
       <Suspense fallback={renderFallback()}>
         <HomePage />
+      </Suspense>
+    ),
+  },
+  {
+    path: 'datenschutz',
+    element: (
+      <Suspense fallback={renderFallback()}>
+        <DatenschutzPage />
       </Suspense>
     ),
   },
