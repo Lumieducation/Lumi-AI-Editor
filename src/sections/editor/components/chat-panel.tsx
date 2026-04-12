@@ -20,7 +20,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { Iconify } from 'src/components/iconify';
 import { sendMessage } from 'src/state/chat/thunks';
 import { useSelector, useDispatch } from 'src/state';
-import { chatReadAloudToggled } from 'src/state/chat/actions';
+import { chatMessageAdded, chatReadAloudToggled } from 'src/state/chat/actions';
 import {
   selectChatLoading,
   selectChatMessages,
@@ -78,7 +78,32 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     [apiToken, dispatch]
   );
 
-  const speech = useSpeech({ apiToken, apiEndpoint, transcriptionLanguage, onTranscript });
+  const onError = React.useCallback(
+    (message: string, audioUrl?: string) => {
+      if (audioUrl) {
+        dispatch(
+          chatMessageAdded({
+            id: crypto.randomUUID(),
+            role: 'user',
+            content: '[Sprachaufnahme]',
+            createdAt: Date.now(),
+            audioUrl,
+          })
+        );
+      }
+      dispatch(
+        chatMessageAdded({
+          id: crypto.randomUUID(),
+          role: 'assistant',
+          content: `Fehler: ${message}`,
+          createdAt: Date.now(),
+        })
+      );
+    },
+    [dispatch]
+  );
+
+  const speech = useSpeech({ apiToken, apiEndpoint, transcriptionLanguage, onTranscript, onError });
 
   React.useImperativeHandle(ref, () => ({
     focusInput: () => inputRef.current?.focus(),

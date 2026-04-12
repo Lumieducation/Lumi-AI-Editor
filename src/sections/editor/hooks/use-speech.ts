@@ -1,6 +1,8 @@
 import * as React from 'react';
 import RecordRTC from 'recordrtc';
 
+import { buildApiErrorMessage, extractTechnicalFromResponse } from 'src/utils/api-error';
+
 // ----------------------------------------------------------------------
 
 type UseSpeechOptions = {
@@ -9,6 +11,8 @@ type UseSpeechOptions = {
   transcriptionLanguage: string;
   /** Called with the final transcript (and optional audio blob URL in mock mode). */
   onTranscript: (text: string, audioUrl?: string) => void;
+  /** Called when transcription fails with a user-facing error message and optional audio URL. */
+  onError?: (message: string, audioUrl?: string) => void;
 };
 
 type UseSpeechReturn = {
@@ -59,6 +63,7 @@ export function useSpeech({
   apiEndpoint,
   transcriptionLanguage,
   onTranscript,
+  onError,
 }: UseSpeechOptions): UseSpeechReturn {
   const [isListening, setIsListening] = React.useState(false);
   const [isTranscribing, setIsTranscribing] = React.useState(false);
@@ -74,16 +79,18 @@ export function useSpeech({
   const analyserBufRef = React.useRef<Uint8Array<ArrayBuffer> | null>(null);
   const analyserRafRef = React.useRef<number | null>(null);
   const onTranscriptRef = React.useRef(onTranscript);
+  const onErrorRef = React.useRef(onError);
   const apiTokenRef = React.useRef(apiToken);
   const apiEndpointRef = React.useRef(apiEndpoint);
   const transcriptionLanguageRef = React.useRef(transcriptionLanguage);
 
   React.useLayoutEffect(() => {
     onTranscriptRef.current = onTranscript;
+    onErrorRef.current = onError;
     apiTokenRef.current = apiToken;
     apiEndpointRef.current = apiEndpoint;
     transcriptionLanguageRef.current = transcriptionLanguage;
-  }, [onTranscript, apiToken, apiEndpoint, transcriptionLanguage]);
+  }, [onTranscript, onError, apiToken, apiEndpoint, transcriptionLanguage]);
 
   /** Acquire mic stream + set up AudioContext/analyser. No-op if already done. */
   const ensureStream = React.useCallback(async (): Promise<boolean> => {
@@ -163,17 +170,19 @@ export function useSpeech({
 
     recorder.stopRecording(async () => {
       clearTimeout(transcribingTimeout);
+      let audioUrl: string | undefined;
       try {
         // Mock mode: skip Whisper API and return a canned transcript
         if (import.meta.env.VITE_MOCK_CHAT === 'true') {
           await new Promise((r) => setTimeout(r, 300));
           const blob = recorder.getBlob();
-          const audioUrl = URL.createObjectURL(blob);
+          audioUrl = URL.createObjectURL(blob);
           onTranscriptRef.current('[Mock-Transkript] Testnachricht per Sprache', audioUrl);
           return;
         }
 
         const blob = recorder.getBlob();
+        audioUrl = URL.createObjectURL(blob);
         const ext = blob.type.includes('ogg') ? 'ogg' : 'webm';
 
         const formData = new FormData();
@@ -192,15 +201,18 @@ export function useSpeech({
         });
 
         if (!response.ok) {
-          console.error('Whisper API error:', response.status, await response.text());
+          const technical = await extractTechnicalFromResponse(response);
+          console.error('Whisper API error:', response.status, technical);
+          onErrorRef.current?.(buildApiErrorMessage(response.status, technical), audioUrl);
           return;
         }
 
         const data = await response.json();
         const transcript: string = data.text?.trim() ?? '';
-        if (transcript) onTranscriptRef.current(transcript);
+        if (transcript) onTranscriptRef.current(transcript, audioUrl);
       } catch (err) {
         console.error('Whisper transcription failed:', err);
+        onErrorRef.current?.('Spracherkennung fehlgeschlagen. Bitte versuche es erneut.', audioUrl);
       } finally {
         setIsTranscribing(false);
         recorder.destroy();

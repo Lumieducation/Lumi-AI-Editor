@@ -12,6 +12,8 @@ import {
   selectOrderedContent,
 } from 'src/state/lumi-editor/lumiEditorSelectors';
 
+import { buildApiErrorMessage, extractTechnicalFromJson } from 'src/utils/api-error';
+
 import { chatMessageAdded } from './actions';
 import { buildSystemPrompt } from './prompts';
 import { selectCustomSystemPrompt } from './selectors';
@@ -186,23 +188,8 @@ export const sendMessage =
       const data = await response.json();
 
       if (!response.ok) {
-        const technical: string =
-          data?.error?.message ?? data?.message ?? `HTTP ${response.status} ${response.statusText}`;
-
-        const friendly: Record<number, string> = {
-          401: 'Der API-Schlüssel ist ungültig oder abgelaufen. Bitte überprüfe deine KI-Einstellungen.',
-          403: 'Zugriff verweigert. Der API-Schlüssel hat keine Berechtigung für diesen Endpunkt.',
-          429: 'Zu viele Anfragen. Dein API-Kontingent ist aufgebraucht oder das Limit wurde erreicht. Bitte warte einen Moment.',
-          500: 'Der KI-Dienst hat einen internen Fehler gemeldet. Bitte versuche es später erneut.',
-          502: 'Der KI-Dienst ist vorübergehend nicht erreichbar (Bad Gateway).',
-          503: 'Der KI-Dienst ist momentan überlastet oder in Wartung. Bitte versuche es später erneut.',
-        };
-
-        const userMessage =
-          friendly[response.status] ??
-          `Unbekannter Fehler vom KI-Dienst (Status ${response.status}).`;
-
-        throw new Error(`${userMessage}\n\nTechnische Details (für den Support):\n${technical}`);
+        const technical = extractTechnicalFromJson(data, response.status, response.statusText);
+        throw new Error(buildApiErrorMessage(response.status, technical));
       }
 
       const rawReply: string = data.choices[0].message.content;
