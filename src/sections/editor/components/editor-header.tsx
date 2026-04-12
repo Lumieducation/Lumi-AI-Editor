@@ -4,6 +4,8 @@ import Box from '@mui/material/Box';
 import Badge from '@mui/material/Badge';
 import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
 import { useColorScheme } from '@mui/material/styles';
 
 import { Iconify } from 'src/components/iconify';
@@ -38,6 +40,7 @@ export function EditorHeader({
 
   const [aiSettingsDialogOpen, setAiSettingsDialogOpen] = React.useState(false);
   const [systemPromptDialogOpen, setSystemPromptDialogOpen] = React.useState(false);
+  const [sprache, setSprache] = React.useState(() => localStorage.getItem('sprache') ?? 'standard');
 
   return (
     <>
@@ -45,79 +48,75 @@ export function EditorHeader({
         sx={{
           display: 'flex',
           alignItems: 'center',
+          justifyContent: 'space-between',
           px: 2,
           py: 1,
           borderBottom: 1,
           borderColor: 'divider',
-          gap: 0.5,
         }}
       >
-        {/* Settings & theme */}
-        <Badge
-          variant="dot"
-          color="error"
-          invisible={!!apiToken}
-          overlap="rectangular"
-          anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-        >
+        {/* Left: conversation controls */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
           <Button
-            size="small"
+            size="large"
             variant="text"
             color="inherit"
-            startIcon={<Iconify icon="solar:settings-bold-duotone" width={18} />}
-            onClick={() => setAiSettingsDialogOpen(true)}
+            startIcon={<Iconify icon="solar:add-circle-bold" width={18} />}
+            onClick={() => dispatch(chatCleared())}
           >
-            KI-Einstellungen
+            Neues Gespräch
           </Button>
-        </Badge>
 
-        <Button
-          size="small"
-          variant="text"
-          color="inherit"
-          startIcon={<Iconify icon={isDark ? 'solar:sun-bold' : 'solar:moon-bold'} width={18} />}
-          onClick={() => setMode(isDark ? 'light' : 'dark')}
-        >
-          {isDark ? 'Hell' : 'Dunkel'}
-        </Button>
+          <Select
+            size="small"
+            value={sprache}
+            onChange={(e) => {
+              setSprache(e.target.value);
+              localStorage.setItem('sprache', e.target.value);
+            }}
+            sx={{ fontSize: 14, width: 180 }}
+          >
+            <MenuItem value="leichte">Leichte Sprache</MenuItem>
+            <MenuItem value="standard">Standard Sprache</MenuItem>
+            <MenuItem value="fach">Fachsprache</MenuItem>
+          </Select>
+        </Box>
 
-        <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
+        {/* Right: settings & theme */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          <Button
+            size="large"
+            variant="text"
+            color="inherit"
+            startIcon={<Iconify icon={isDark ? 'solar:sun-bold' : 'solar:moon-bold'} width={18} />}
+            onClick={() => setMode(isDark ? 'light' : 'dark')}
+          >
+            <Box sx={{ position: 'relative' }}>
+              <Box sx={{ visibility: 'hidden' }}>Dunkel</Box>
+              <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center' }}>
+                {isDark ? 'Hell' : 'Dunkel'}
+              </Box>
+            </Box>
+          </Button>
 
-        {/* Panel toggles */}
-        <Button
-          size="small"
-          variant={showEditor ? 'outlined' : 'text'}
-          color={showEditor ? 'primary' : 'inherit'}
-          startIcon={<Iconify icon="solar:pen-bold" width={18} />}
-          onClick={onToggleEditor}
-          aria-pressed={showEditor}
-        >
-          Editor
-        </Button>
-
-        <Button
-          size="small"
-          variant={showCanvas ? 'outlined' : 'text'}
-          color={showCanvas ? 'primary' : 'inherit'}
-          startIcon={<Iconify icon="solar:eye-bold" width={18} />}
-          onClick={onToggleCanvas}
-          aria-pressed={showCanvas}
-        >
-          Vorschau
-        </Button>
-
-        <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
-
-        {/* New conversation */}
-        <Button
-          size="small"
-          variant="text"
-          color="inherit"
-          startIcon={<Iconify icon="solar:add-circle-bold" width={18} />}
-          onClick={() => dispatch(chatCleared())}
-        >
-          Neues Gespräch
-        </Button>
+          <Badge
+            variant="dot"
+            color="error"
+            invisible={!!apiToken}
+            overlap="rectangular"
+            anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+          >
+            <Button
+              size="large"
+              variant="text"
+              color="inherit"
+              startIcon={<Iconify icon="solar:settings-bold-duotone" width={18} />}
+              onClick={() => setAiSettingsDialogOpen(true)}
+            >
+              KI-Einstellungen
+            </Button>
+          </Badge>
+        </Box>
       </Box>
 
       <AISettingsDialog

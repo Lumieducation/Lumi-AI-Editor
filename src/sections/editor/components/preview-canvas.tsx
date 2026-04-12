@@ -6,6 +6,7 @@ import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
 import Divider from '@mui/material/Divider';
 import Checkbox from '@mui/material/Checkbox';
 import Snackbar from '@mui/material/Snackbar';
@@ -62,7 +63,7 @@ function PreviewItem({ item }: { item: Content }) {
 
 // ----------------------------------------------------------------------
 
-export function PreviewCanvas() {
+export function PreviewCanvas({ onClose }: { onClose: () => void }) {
   const title = useSelector(selectTitle);
   const content = useSelector(selectOrderedContent);
   const hasContent = useSelector(selectHasContent);
@@ -100,6 +101,28 @@ export function PreviewCanvas() {
   return (
     <>
       <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+        {/* Header */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            px: 2,
+            py: 1.5,
+            borderBottom: 1,
+            borderColor: 'divider',
+            height: 61,
+          }}
+        >
+          <Iconify icon="solar:eye-bold" width={22} sx={{ color: 'primary.main' }} />
+          <Typography variant="h6" sx={{ flex: 1 }}>
+            Vorschau
+          </Typography>
+          <IconButton size="small" onClick={onClose} aria-label="Vorschau schließen">
+            <Iconify icon="solar:close-circle-bold" width={20} />
+          </IconButton>
+        </Box>
+
         {/* Scrollable preview */}
         <Box sx={{ flex: 1, overflowY: 'auto', p: 3 }}>
           {isEmpty ? (

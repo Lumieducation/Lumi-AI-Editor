@@ -95,291 +95,315 @@ export function ChatPanel({ onStartGuidedCreation }: ChatPanelProps) {
   };
 
   return (
-    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', p: 2 }}>
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       {/* Header */}
       <Box
-        sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          px: 2,
+          py: 1.5,
+          borderBottom: 1,
+          borderColor: 'divider',
+        }}
       >
         <Stack direction="row" alignItems="center" spacing={1}>
-          <Iconify icon="solar:cup-star-bold" width={22} sx={{ color: 'primary.main' }} />
+          <Iconify icon="solar:robot-bold" width={22} sx={{ color: 'primary.main' }} />
           <Typography variant="h6">KI-Assistent</Typography>
         </Stack>
 
         {speech.ttsSupported && (
-          <Tooltip
-            title={readAloudEnabled ? 'Vorlesen deaktivieren' : 'Antworten vorlesen'}
-            placement="bottom"
-          >
-            <IconButton
-              size="small"
-              onClick={() => dispatch(chatReadAloudToggled())}
-              color={readAloudEnabled ? 'primary' : 'default'}
-              aria-label={readAloudEnabled ? 'Vorlesen deaktivieren' : 'Antworten vorlesen'}
-              aria-pressed={readAloudEnabled}
-            >
+          <Button
+            size="medium"
+            variant="text"
+            color={readAloudEnabled ? 'primary' : 'inherit'}
+            onClick={() => dispatch(chatReadAloudToggled())}
+            startIcon={
               <Iconify
                 icon={readAloudEnabled ? 'solar:volume-loud-bold' : 'solar:volume-cross-bold'}
                 width={20}
               />
-            </IconButton>
-          </Tooltip>
+            }
+            aria-pressed={readAloudEnabled}
+            sx={{ width: 190, justifyContent: 'flex-start' }}
+          >
+            {readAloudEnabled ? 'Vorlesen deaktivieren' : 'Antworten vorlesen'}
+          </Button>
         )}
       </Box>
 
-      {/* Messages area */}
       <Box
         sx={{
-          flexGrow: 1,
-          overflowY: 'auto',
-          backgroundColor: (theme) => alpha(theme.palette.grey[500], 0.04),
-          borderRadius: 2,
-          p: 2,
+          flex: 1,
           display: 'flex',
           flexDirection: 'column',
-          gap: 2,
+          pt: 2,
+          pb: 2,
+          px: 6,
+          overflow: 'hidden',
         }}
       >
-        {chatMessages.length === 0 ? (
-          <Stack spacing={2} alignItems="center" justifyContent="center" sx={{ height: '100%' }}>
-            <Iconify icon="solar:cup-star-bold" width={56} sx={{ color: 'primary.main', opacity: 0.4 }} />
-            <Typography color="text.secondary" textAlign="center" variant="body2">
-              Bitte mich, dir bei deinem Arbeitsblatt zu helfen!
-              <br />
-              Ich kann Inhalte hinzufügen, Fragen beantworten und mehr.
-            </Typography>
-            <Button
-              variant="outlined"
-              size="small"
-              onClick={onStartGuidedCreation}
-              startIcon={<Iconify icon="solar:cup-star-bold" width={18} />}
-              disabled={!apiToken}
-            >
-              Geführte Erstellung starten
-            </Button>
-          </Stack>
-        ) : (
-          chatMessages.map((msg) => {
-            const { text, suggestions } = parseMessage(msg.content);
-            const isAssistant = msg.role === 'assistant';
-            const isThisMessageSpeaking = speech.speakingId === msg.id;
-
-            return (
-              <Box
-                key={msg.id}
-                sx={{
-                  alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
-                  maxWidth: '85%',
-                }}
+        {/* Messages area */}
+        <Box
+          sx={{
+            flexGrow: 1,
+            overflowY: 'auto',
+            backgroundColor: (theme) => alpha(theme.palette.grey[500], 0.04),
+            borderRadius: 2,
+            p: 2,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2,
+          }}
+        >
+          {chatMessages.length === 0 ? (
+            <Stack spacing={2} alignItems="center" justifyContent="center" sx={{ height: '100%' }}>
+              <Iconify
+                icon="solar:robot-bold"
+                width={56}
+                sx={{ color: 'primary.main', opacity: 0.4 }}
+              />
+              <Typography color="text.secondary" textAlign="center" variant="body2">
+                Bitte mich, dir bei deinem Arbeitsblatt zu helfen!
+                <br />
+                Ich kann Inhalte hinzufügen, Fragen beantworten und mehr.
+              </Typography>
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={onStartGuidedCreation}
+                startIcon={<Iconify icon="solar:robot-bold" width={18} />}
+                disabled={!apiToken}
               >
-                <Paper
+                Geführte Erstellung starten
+              </Button>
+            </Stack>
+          ) : (
+            chatMessages.map((msg) => {
+              const { text, suggestions } = parseMessage(msg.content);
+              const isAssistant = msg.role === 'assistant';
+              const isThisMessageSpeaking = speech.speakingId === msg.id;
+
+              return (
+                <Box
+                  key={msg.id}
                   sx={{
-                    p: 1.5,
-                    backgroundColor: (theme) =>
-                      msg.role === 'user'
-                        ? theme.palette.primary.main
-                        : theme.palette.background.paper,
-                    color: (theme) =>
-                      msg.role === 'user'
-                        ? theme.palette.primary.contrastText
-                        : theme.palette.text.primary,
-                    borderRadius: 2,
+                    alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
+                    maxWidth: '85%',
                   }}
                 >
-                  <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                    {text}
-                  </Typography>
+                  <Paper
+                    sx={{
+                      p: 1.5,
+                      backgroundColor: (theme) =>
+                        msg.role === 'user'
+                          ? theme.palette.primary.main
+                          : theme.palette.background.paper,
+                      color: (theme) =>
+                        msg.role === 'user'
+                          ? theme.palette.primary.contrastText
+                          : theme.palette.text.primary,
+                      borderRadius: 2,
+                    }}
+                  >
+                    <Typography
+                      variant="body2"
+                      sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+                    >
+                      {text}
+                    </Typography>
 
-                  {msg.audioUrl && (
-                    <Box sx={{ mt: 1 }}>
-                      <audio controls src={msg.audioUrl} style={{ width: '100%', height: 32 }} />
+                    {msg.audioUrl && (
+                      <Box sx={{ mt: 1 }}>
+                        <audio controls src={msg.audioUrl} style={{ width: '100%', height: 32 }} />
+                      </Box>
+                    )}
+                  </Paper>
+
+                  {isAssistant && speech.ttsSupported && (
+                    <Box sx={{ mt: 0.25 }}>
+                      <Tooltip
+                        title={isThisMessageSpeaking ? 'Vorlesen stoppen' : 'Vorlesen'}
+                        placement="bottom"
+                      >
+                        <IconButton
+                          size="small"
+                          onClick={() =>
+                            isThisMessageSpeaking
+                              ? speech.stopSpeaking()
+                              : speech.speak(text, msg.id)
+                          }
+                          aria-label={isThisMessageSpeaking ? 'Vorlesen stoppen' : 'Vorlesen'}
+                          sx={{ opacity: 0.6, '&:hover': { opacity: 1 } }}
+                        >
+                          <Iconify
+                            icon={
+                              isThisMessageSpeaking
+                                ? 'solar:stop-circle-bold'
+                                : 'solar:volume-loud-bold'
+                            }
+                            width={16}
+                          />
+                        </IconButton>
+                      </Tooltip>
                     </Box>
                   )}
-                </Paper>
 
-                {isAssistant && speech.ttsSupported && (
-                  <Box sx={{ mt: 0.25 }}>
-                    <Tooltip
-                      title={isThisMessageSpeaking ? 'Vorlesen stoppen' : 'Vorlesen'}
-                      placement="bottom"
-                    >
-                      <IconButton
-                        size="small"
-                        onClick={() =>
-                          isThisMessageSpeaking
-                            ? speech.stopSpeaking()
-                            : speech.speak(text, msg.id)
-                        }
-                        aria-label={isThisMessageSpeaking ? 'Vorlesen stoppen' : 'Vorlesen'}
-                        sx={{ opacity: 0.6, '&:hover': { opacity: 1 } }}
-                      >
-                        <Iconify
-                          icon={
-                            isThisMessageSpeaking
-                              ? 'solar:stop-circle-bold'
-                              : 'solar:volume-loud-bold'
-                          }
-                          width={16}
+                  {suggestions.length > 0 && (
+                    <Stack direction="row" flexWrap="wrap" gap={0.5} sx={{ mt: 0.5 }}>
+                      {suggestions.map((s) => (
+                        <Chip
+                          key={s}
+                          label={s}
+                          size="small"
+                          variant="outlined"
+                          onClick={() => dispatch(sendMessage(s, 'user'))}
+                          sx={{ cursor: 'pointer' }}
                         />
-                      </IconButton>
-                    </Tooltip>
-                  </Box>
-                )}
-
-                {suggestions.length > 0 && (
-                  <Stack direction="row" flexWrap="wrap" gap={0.5} sx={{ mt: 0.5 }}>
-                    {suggestions.map((s) => (
-                      <Chip
-                        key={s}
-                        label={s}
-                        size="small"
-                        variant="outlined"
-                        onClick={() => dispatch(sendMessage(s, 'user'))}
-                        sx={{ cursor: 'pointer' }}
-                      />
-                    ))}
-                  </Stack>
-                )}
-              </Box>
-            );
-          })
-        )}
-
-        {chatLoading && (
-          <Box sx={{ alignSelf: 'flex-start' }}>
-            <Paper
-              sx={{
-                p: 1.5,
-                backgroundColor: (theme) => theme.palette.background.paper,
-                borderRadius: 2,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1,
-              }}
-            >
-              <CircularProgress size={16} />
-              <Typography variant="body2" color="text.secondary">
-                Denke nach...
-              </Typography>
-            </Paper>
-          </Box>
-        )}
-
-        <div ref={chatMessagesEndRef} />
-      </Box>
-
-      {/* Listening / transcribing indicator */}
-      {(speech.isListening || speech.isTranscribing) && (
-        <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1.5, mb: 0.5 }}>
-          {speech.isTranscribing ? (
-            <CircularProgress size={10} />
-          ) : (
-            <Box
-              sx={{
-                width: 8,
-                height: 8,
-                borderRadius: '50%',
-                bgcolor: 'error.main',
-                animation: 'pulse 1.2s ease-in-out infinite',
-                '@keyframes pulse': {
-                  '0%, 100%': { opacity: 1 },
-                  '50%': { opacity: 0.3 },
-                },
-              }}
-            />
+                      ))}
+                    </Stack>
+                  )}
+                </Box>
+              );
+            })
           )}
-          <Typography variant="caption" color="text.secondary">
-            {speech.isTranscribing ? 'Transkription läuft…' : 'Sprachaufnahme läuft…'}
-          </Typography>
-          {speech.isListening && (
-            <Box
-              sx={{
-                flex: 1,
-                height: 4,
-                borderRadius: 1,
-                bgcolor: 'action.hover',
-                overflow: 'hidden',
-              }}
-            >
-              <Box
+
+          {chatLoading && (
+            <Box sx={{ alignSelf: 'flex-start' }}>
+              <Paper
                 sx={{
-                  height: '100%',
-                  borderRadius: 1,
-                  bgcolor: speech.audioLevel > 0.05 ? 'error.main' : 'text.disabled',
-                  width: `${Math.min(speech.audioLevel * 100, 100)}%`,
-                  transition: 'width 0.1s ease, background-color 0.2s',
+                  p: 1.5,
+                  backgroundColor: (theme) => theme.palette.background.paper,
+                  borderRadius: 2,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1,
                 }}
-              />
+              >
+                <CircularProgress size={16} />
+                <Typography variant="body2" color="text.secondary">
+                  Denke nach...
+                </Typography>
+              </Paper>
             </Box>
           )}
-        </Stack>
-      )}
 
-      {/* Input */}
-      <TextField
-        fullWidth
-        placeholder="Bitte die KI um Hilfe bei deinem Arbeitsblatt..."
-        variant="outlined"
-        size="small"
-        value={chatInput}
-        onChange={(e) => setChatInput(e.target.value)}
-        disabled={chatLoading || !apiToken}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            handleSend();
-          }
-        }}
-        sx={{ mt: speech.isListening || speech.isTranscribing ? 0 : 2 }}
-        slotProps={{
-          input: {
-            startAdornment: speech.sttSupported ? (
-              <Tooltip
-                title={speech.isListening ? 'Aufnahme stoppen' : 'Spracheingabe'}
-                placement="top"
+          <div ref={chatMessagesEndRef} />
+        </Box>
+
+        {/* Listening / transcribing indicator */}
+        {(speech.isListening || speech.isTranscribing) && (
+          <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1.5, mb: 0.5 }}>
+            {speech.isTranscribing ? (
+              <CircularProgress size={10} />
+            ) : (
+              <Box
+                sx={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  bgcolor: 'error.main',
+                  animation: 'pulse 1.2s ease-in-out infinite',
+                  '@keyframes pulse': {
+                    '0%, 100%': { opacity: 1 },
+                    '50%': { opacity: 0.3 },
+                  },
+                }}
+              />
+            )}
+            <Typography variant="caption" color="text.secondary">
+              {speech.isTranscribing ? 'Transkription läuft…' : 'Sprachaufnahme läuft…'}
+            </Typography>
+            {speech.isListening && (
+              <Box
+                sx={{
+                  flex: 1,
+                  height: 4,
+                  borderRadius: 1,
+                  bgcolor: 'action.hover',
+                  overflow: 'hidden',
+                }}
               >
-                <span>
-                  <IconButton
-                    size="small"
-                    onClick={() => {
-                      if (speech.isListening) {
-                        speech.stopListening();
-                      } else {
-                        speech.startListening();
-                      }
-                    }}
-                    disabled={chatLoading || !apiToken || speech.isTranscribing}
-                    color={speech.isListening ? 'error' : 'default'}
-                    aria-label={speech.isListening ? 'Aufnahme stoppen' : 'Spracheingabe starten'}
-                    aria-pressed={speech.isListening}
-                    sx={{ mr: 0.5 }}
-                  >
-                    <Iconify
-                      icon={
-                        speech.isListening ? 'solar:microphone-bold' : 'solar:microphone-linear'
-                      }
-                      width={20}
-                    />
-                  </IconButton>
-                </span>
-              </Tooltip>
-            ) : null,
-            endAdornment: (
-              <IconButton
-                color="primary"
-                onClick={handleSend}
-                disabled={chatLoading || !apiToken || !chatInput.trim()}
-                aria-label="Nachricht senden"
-              >
-                {chatLoading ? (
-                  <CircularProgress size={20} />
-                ) : (
-                  <Iconify icon="solar:forward-bold" />
-                )}
-              </IconButton>
-            ),
-          },
-        }}
-      />
+                <Box
+                  sx={{
+                    height: '100%',
+                    borderRadius: 1,
+                    bgcolor: speech.audioLevel > 0.05 ? 'error.main' : 'text.disabled',
+                    width: `${Math.min(speech.audioLevel * 100, 100)}%`,
+                    transition: 'width 0.1s ease, background-color 0.2s',
+                  }}
+                />
+              </Box>
+            )}
+          </Stack>
+        )}
+
+        {/* Input */}
+        <Stack
+          direction="row"
+          alignItems="center"
+          spacing={1}
+          sx={{ mt: speech.isListening || speech.isTranscribing ? 0 : 2 }}
+        >
+          {speech.sttSupported && (
+            <Button
+              variant="outlined"
+              color={speech.isListening ? 'error' : 'inherit'}
+              onClick={() => (speech.isListening ? speech.stopListening() : speech.startListening())}
+              disabled={chatLoading || !apiToken || speech.isTranscribing}
+              aria-label={speech.isListening ? 'Aufnahme stoppen' : 'Spracheingabe starten'}
+              aria-pressed={speech.isListening}
+              sx={{ flexShrink: 0, minWidth: 0 }}
+            >
+              <Iconify
+                icon={speech.isListening ? 'solar:microphone-bold' : 'solar:microphone-linear'}
+                width={20}
+              />
+              <Box sx={{ position: 'relative', display: { xs: 'none', md: 'block' }, ml: 1 }}>
+                <Box sx={{ visibility: 'hidden' }}>Spracheingabe</Box>
+                <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center' }}>
+                  {speech.isListening ? 'Stoppen' : 'Spracheingabe'}
+                </Box>
+              </Box>
+            </Button>
+          )}
+
+          <TextField
+            fullWidth
+            placeholder="Bitte die KI um Hilfe bei deinem Arbeitsblatt..."
+            variant="outlined"
+            size="small"
+            value={chatInput}
+            onChange={(e) => setChatInput(e.target.value)}
+            disabled={chatLoading || !apiToken}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
+          />
+
+          <Button
+            variant="contained"
+            color="primary"
+            onClick={handleSend}
+            disabled={chatLoading || !apiToken || !chatInput.trim()}
+            aria-label="Nachricht senden"
+            sx={{ flexShrink: 0, minWidth: 0 }}
+          >
+            {chatLoading ? (
+              <CircularProgress size={20} color="inherit" />
+            ) : (
+              <Iconify icon="solar:forward-bold" width={20} />
+            )}
+            <Box component="span" sx={{ display: { xs: 'none', md: 'inline' }, ml: 1 }}>
+              Senden
+            </Box>
+          </Button>
+        </Stack>
+      </Box>
     </Box>
   );
 }

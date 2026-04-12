@@ -5,6 +5,7 @@ import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Paper from '@mui/material/Paper';
 import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
 import Divider from '@mui/material/Divider';
 import Snackbar from '@mui/material/Snackbar';
 import Container from '@mui/material/Container';
@@ -50,9 +51,10 @@ import type { Content, ContentType, CommandOption, GeneratingSkeleton } from '..
 
 type EditorCanvasProps = {
   onStartGuidedCreation: () => void;
+  onClose: () => void;
 };
 
-export function EditorCanvas({ onStartGuidedCreation }: EditorCanvasProps) {
+export function EditorCanvas({ onStartGuidedCreation, onClose }: EditorCanvasProps) {
   const dispatch = useDispatch();
   const title = useSelector(selectTitle);
   const content = useSelector(selectOrderedContent);
@@ -73,7 +75,11 @@ export function EditorCanvas({ onStartGuidedCreation }: EditorCanvasProps) {
       setSnackbar({ open: true, message: 'H5P-Paket wird vorbereitet...', severity: 'info' });
       const h5pBlob = await generateH5PPackage(title, content);
       downloadH5PPackage(h5pBlob, title.trim() || 'interactive-book');
-      setSnackbar({ open: true, message: 'H5P-Paket erfolgreich heruntergeladen!', severity: 'success' });
+      setSnackbar({
+        open: true,
+        message: 'H5P-Paket erfolgreich heruntergeladen!',
+        severity: 'success',
+      });
     } catch (error) {
       setSnackbar({
         open: true,
@@ -94,7 +100,11 @@ export function EditorCanvas({ onStartGuidedCreation }: EditorCanvasProps) {
     targetContentId: string | null
   ) => {
     if (!apiToken.trim()) {
-      setSnackbar({ open: true, message: 'Bitte geben Sie einen API-Token ein', severity: 'error' });
+      setSnackbar({
+        open: true,
+        message: 'Bitte geben Sie einen API-Token ein',
+        severity: 'error',
+      });
       return;
     }
     const skeletonId = `skeleton-${Date.now()}`;
@@ -140,7 +150,11 @@ export function EditorCanvas({ onStartGuidedCreation }: EditorCanvasProps) {
     targetContentId: string | null
   ) => {
     if (!apiToken.trim()) {
-      setSnackbar({ open: true, message: 'Bitte geben Sie einen API-Token ein', severity: 'error' });
+      setSnackbar({
+        open: true,
+        message: 'Bitte geben Sie einen API-Token ein',
+        severity: 'error',
+      });
       return;
     }
     const skeletonId = `skeleton-${Date.now()}`;
@@ -227,7 +241,9 @@ export function EditorCanvas({ onStartGuidedCreation }: EditorCanvasProps) {
             isFocused={focusState.focusedTextId === item.id}
             onFocus={() => focusState.setFocusedTextId(item.id)}
             onBlur={() => focusState.setFocusedTextId(null)}
-            onChange={(text) => dispatch(worksheetContentUpdated({ id: item.id, updates: { text } }))}
+            onChange={(text) =>
+              dispatch(worksheetContentUpdated({ id: item.id, updates: { text } }))
+            }
           />
         );
       case 'multiple-choice':
@@ -262,6 +278,28 @@ export function EditorCanvas({ onStartGuidedCreation }: EditorCanvasProps) {
   return (
     <>
       <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+        {/* Header */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            px: 2,
+            py: 1.5,
+            borderBottom: 1,
+            borderColor: 'divider',
+            height: 61,
+          }}
+        >
+          <Iconify icon="solar:pen-bold" width={22} sx={{ color: 'primary.main' }} />
+          <Typography variant="h6" sx={{ flex: 1 }}>
+            Editor
+          </Typography>
+          <IconButton size="small" onClick={onClose} aria-label="Editor schließen">
+            <Iconify icon="solar:close-circle-bold" width={20} />
+          </IconButton>
+        </Box>
+
         {/* Scrollable content */}
         <Box sx={{ flex: 1, overflowY: 'auto', py: 3, px: 2 }}>
           <Paper sx={{ padding: 2.5 }} elevation={5}>
@@ -345,9 +383,7 @@ export function EditorCanvas({ onStartGuidedCreation }: EditorCanvasProps) {
                             )}
 
                             {generatingSkeletons
-                              .filter(
-                                (s) => s.mode === 'addBelow' && s.targetContentId === item.id
-                              )
+                              .filter((s) => s.mode === 'addBelow' && s.targetContentId === item.id)
                               .map((s) => (
                                 <ContentSkeleton key={s.id} type={s.type} />
                               ))}
@@ -377,7 +413,7 @@ export function EditorCanvas({ onStartGuidedCreation }: EditorCanvasProps) {
             onClick={handleDownload}
             disabled={!hasContent || downloadLoading}
           >
-            {downloadLoading ? 'Wird vorbereitet...' : 'Als H5P herunterladen'}
+            {downloadLoading ? 'Wird vorbereitet...' : 'Kurs herunterladen'}
           </Button>
         </Box>
       </Box>
