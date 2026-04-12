@@ -9,6 +9,7 @@ import { visualizer } from 'rollup-plugin-visualizer';
 const PORT = 3039;
 
 export default defineConfig({
+  base: process.env.GITHUB_PAGES ? '/Lumi-AI-Editor/' : '/',
   plugins: [
     react(),
     visualizer({ open: false, filename: 'dist/stats.html', gzipSize: true, brotliSize: true }),
