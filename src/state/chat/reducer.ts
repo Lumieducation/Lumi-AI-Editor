@@ -29,6 +29,16 @@ export interface IChatState {
   readAloudEnabled: boolean;
 }
 
+const loadCustomSystemPrompt = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const stored = localStorage.getItem('custom_system_prompt');
+    return stored ? (JSON.parse(stored) as string) : null;
+  } catch {
+    return null;
+  }
+};
+
 export const initialState: IChatState = {
   messages: [],
   loading: false,
@@ -38,7 +48,7 @@ export const initialState: IChatState = {
   h5pError: null,
   preview: '',
   previewDoc: null,
-  customSystemPrompt: null,
+  customSystemPrompt: loadCustomSystemPrompt(),
   readAloudEnabled: false,
 };
 

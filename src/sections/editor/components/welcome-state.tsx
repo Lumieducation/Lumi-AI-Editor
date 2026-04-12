@@ -31,7 +31,7 @@ export function WelcomeState({ onStartGuidedCreation }: WelcomeStateProps) {
       <Button
         variant="contained"
         size="large"
-        startIcon={<Iconify icon="solar:cup-star-bold" width={24} />}
+        startIcon={<Iconify icon="solar:robot-bold" width={24} />}
         onClick={onStartGuidedCreation}
         sx={{
           background: (theme) => `linear-gradient(135deg, ${theme.palette.primary.main}, #3498DB)`,
@@ -39,7 +39,8 @@ export function WelcomeState({ onStartGuidedCreation }: WelcomeStateProps) {
           py: 1.5,
           fontSize: '1rem',
           '&:hover': {
-            background: (theme) => `linear-gradient(135deg, ${theme.palette.primary.dark}, #2980B9)`,
+            background: (theme) =>
+              `linear-gradient(135deg, ${theme.palette.primary.dark}, #2980B9)`,
           },
         }}
       >

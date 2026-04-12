@@ -219,8 +219,7 @@ function buildContentJson(title: string, content: Content[]) {
     noChapterInteractionBoldText: 'Du hast noch keine Seiten bearbeitet.',
     noChapterInteractionText:
       'Du musst wenigstens eine Seite bearbeiten, um die Zusammenfassung zu sehen.',
-    yourAnswersAreSubmittedForReview:
-      'Deine Antworten wurden zur Begutachtung versendet!',
+    yourAnswersAreSubmittedForReview: 'Deine Antworten wurden zur Begutachtung versendet!',
     bookProgress: 'Buchfortschritt',
     interactionsProgress: 'Interaktionsfortschritt',
     totalScoreLabel: 'Gesamtpunktzahl',
@@ -270,6 +269,7 @@ export async function generateH5PPackage(title: string, content: Content[]): Pro
   files['h5p.json'] = strToU8(JSON.stringify(buildH5PJson(title)));
 
   const zipped = zipSync(files, { level: 6 });
+  // @ts-expect-error Blob constructor is available in modern browsers, but TypeScript's lib definitions might not reflect that yet
   return new Blob([zipped], { type: 'application/zip' });
 }
 

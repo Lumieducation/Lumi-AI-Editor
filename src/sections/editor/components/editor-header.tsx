@@ -1,135 +1,149 @@
+import * as React from 'react';
+
 import Box from '@mui/material/Box';
-import Chip from '@mui/material/Chip';
-import Stack from '@mui/material/Stack';
+import Badge from '@mui/material/Badge';
 import Button from '@mui/material/Button';
 import Select from '@mui/material/Select';
-import Tooltip from '@mui/material/Tooltip';
 import MenuItem from '@mui/material/MenuItem';
-import TextField from '@mui/material/TextField';
-import InputLabel from '@mui/material/InputLabel';
-import FormControl from '@mui/material/FormControl';
-import CircularProgress from '@mui/material/CircularProgress';
 
 import { Iconify } from 'src/components/iconify';
+import { useSelector, useDispatch } from 'src/state';
+import { chatCleared } from 'src/state/chat/actions';
+import { selectApiToken } from 'src/state/lumi-editor';
 
-import { PROVIDERS } from '../constants';
-
-import type { ProviderType } from '../types';
+import { AISettingsDialog } from './ai-settings-dialog';
+import { SystemPromptDialog } from './system-prompt-dialog';
+import ThemeToggle from 'src/components/theme/theme-toggle';
 
 // ----------------------------------------------------------------------
 
 type EditorHeaderProps = {
-  provider: ProviderType;
-  apiEndpoint: string;
-  apiToken: string;
-  hasCustomSystemPrompt: boolean;
-  downloadLoading: boolean;
-  hasContent: boolean;
-  onProviderChange: (provider: ProviderType) => void;
-  onEndpointChange: (endpoint: string) => void;
-  onTokenChange: (token: string) => void;
-  onSystemPromptEdit: () => void;
-  onDownload: () => void;
+  onShowKeybinds: () => void;
 };
 
-export function EditorHeader({
-  provider,
-  apiEndpoint,
-  apiToken,
-  hasCustomSystemPrompt,
-  downloadLoading,
-  hasContent,
-  onProviderChange,
-  onEndpointChange,
-  onTokenChange,
-  onSystemPromptEdit,
-  onDownload,
-}: EditorHeaderProps) {
+export function EditorHeader({ onShowKeybinds }: EditorHeaderProps) {
+  const dispatch = useDispatch();
+  const apiToken = useSelector(selectApiToken);
+
+  const [aiSettingsDialogOpen, setAiSettingsDialogOpen] = React.useState(false);
+  const [systemPromptDialogOpen, setSystemPromptDialogOpen] = React.useState(false);
+  const [sprache, setSprache] = React.useState(() => localStorage.getItem('sprache') ?? 'standard');
+
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        px: 3,
-        py: 2,
-        borderBottom: 1,
-        borderColor: 'divider',
-      }}
-    >
-      <Stack direction="row" spacing={2} alignItems="center">
-        <FormControl size="small" sx={{ minWidth: 150 }}>
-          <InputLabel id="provider-select-label">Provider</InputLabel>
-          <Select
-            labelId="provider-select-label"
-            value={provider}
-            label="Provider"
-            onChange={(e) => onProviderChange(e.target.value as ProviderType)}
-          >
-            {Object.entries(PROVIDERS).map(([key, config]) => (
-              <MenuItem key={key} value={key}>
-                {config.name}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <TextField
-          size="small"
-          label="API Endpoint"
-          value={apiEndpoint}
-          onChange={(e) => onEndpointChange(e.target.value)}
-          placeholder="https://api.openai.com/v1/chat/completions"
-          sx={{ minWidth: 350 }}
-        />
-        <TextField
-          size="small"
-          label="API Token"
-          type="password"
-          value={apiToken}
-          onChange={(e) => onTokenChange(e.target.value)}
-          placeholder="Bearer token eingeben"
-          sx={{ minWidth: 250 }}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <Iconify icon="solar:shield-check-bold" width={20} sx={{ mr: 1, color: 'text.secondary' }} />
-              ),
-            },
-          }}
-        />
-        {apiToken && (
-          <Chip
-            size="small"
-            label="Konfiguriert"
-            color="success"
-            icon={<Iconify icon="solar:check-circle-bold" width={16} />}
-          />
-        )}
-        <Tooltip title={hasCustomSystemPrompt ? 'Systemprompt (angepasst)' : 'Systemprompt bearbeiten'}>
-          <Button
-            size="small"
-            variant={hasCustomSystemPrompt ? 'contained' : 'outlined'}
-            onClick={onSystemPromptEdit}
-            startIcon={<Iconify icon="solar:file-text-bold" width={20} />}
-          >
-            Prompt
-          </Button>
-        </Tooltip>
-      </Stack>
-      <Button
-        variant="contained"
-        startIcon={
-          downloadLoading ? (
-            <CircularProgress size={20} color="inherit" />
-          ) : (
-            <Iconify icon="solar:download-bold" />
-          )
-        }
-        onClick={onDownload}
-        disabled={!hasContent || downloadLoading}
+    <>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          px: 2,
+          py: 1,
+          borderBottom: 1,
+          borderColor: 'divider',
+        }}
       >
-        {downloadLoading ? 'Wird vorbereitet...' : 'Herunterladen'}
-      </Button>
-    </Box>
+        {/* Left: conversation controls */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          <Button
+            size="large"
+            variant="text"
+            color="inherit"
+            startIcon={<Iconify icon="solar:add-circle-bold" width={18} />}
+            onClick={() => dispatch(chatCleared())}
+          >
+            Neues Gespräch
+          </Button>
+
+          <Select
+            size="small"
+            value={sprache}
+            onChange={(e) => {
+              setSprache(e.target.value);
+              localStorage.setItem('sprache', e.target.value);
+            }}
+            inputProps={{ 'aria-label': 'Sprachniveau' }}
+            sx={{ fontSize: 14, width: 190 }}
+            renderValue={(value) => {
+              const options: Record<
+                string,
+                {
+                  icon:
+                    | 'solar:smile-square-outline'
+                    | 'solar:notebook-bookmark-linear'
+                    | 'solar:dna-outline';
+                  label: string;
+                }
+              > = {
+                leichte: { icon: 'solar:smile-square-outline', label: 'Leichte Sprache' },
+                standard: { icon: 'solar:notebook-bookmark-linear', label: 'Standard-Sprache' },
+                fach: { icon: 'solar:dna-outline', label: 'Fach-Sprache' },
+              };
+              const opt = options[value as string];
+              return (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Iconify icon={opt.icon} width={18} />
+                  {opt.label}
+                </Box>
+              );
+            }}
+          >
+            <MenuItem value="leichte" sx={{ gap: 1 }}>
+              <Iconify icon="solar:smile-square-outline" width={18} />
+              Leichte Sprache
+            </MenuItem>
+            <MenuItem value="standard" sx={{ gap: 1 }}>
+              <Iconify icon="solar:notebook-bookmark-linear" width={18} />
+              Standard-Sprache
+            </MenuItem>
+            <MenuItem value="fach" sx={{ gap: 1 }}>
+              <Iconify icon="solar:dna-outline" width={18} />
+              Fach-Sprache
+            </MenuItem>
+          </Select>
+        </Box>
+
+        {/* Right: settings & theme */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          <Badge
+            variant="dot"
+            color="error"
+            invisible={!!apiToken}
+            overlap="rectangular"
+            anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+          >
+            <Button
+              size="large"
+              variant="text"
+              color="inherit"
+              startIcon={<Iconify icon="solar:settings-bold-duotone" width={18} />}
+              onClick={() => setAiSettingsDialogOpen(true)}
+            >
+              KI-Einstellungen
+            </Button>
+          </Badge>
+          <Button
+            size="large"
+            variant="text"
+            color="inherit"
+            startIcon={<Iconify icon="solar:keyboard-bold" width={18} />}
+            onClick={onShowKeybinds}
+          >
+            Tastenkürzel
+          </Button>
+          <ThemeToggle />
+        </Box>
+      </Box>
+
+      <AISettingsDialog
+        open={aiSettingsDialogOpen}
+        onClose={() => setAiSettingsDialogOpen(false)}
+        onSystemPromptEdit={() => setSystemPromptDialogOpen(true)}
+      />
+
+      <SystemPromptDialog
+        open={systemPromptDialogOpen}
+        onClose={() => setSystemPromptDialogOpen(false)}
+      />
+    </>
   );
 }

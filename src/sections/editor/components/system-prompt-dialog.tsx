@@ -8,36 +8,45 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
+import { useSelector, useDispatch } from 'src/state';
+import { buildSystemPrompt } from 'src/state/chat/prompts';
+import { CHAT_SYSTEM_PROMPT_CHANGED } from 'src/state/chat/action-types';
+import { selectCustomSystemPrompt } from 'src/state/chat/selectors';
+import { selectTitle, selectOrderedContent } from 'src/state/lumi-editor';
+
 // ----------------------------------------------------------------------
 
 type Props = {
   open: boolean;
-  customPrompt: string | null;
-  defaultPrompt: string;
   onClose: () => void;
-  onSave: (prompt: string | null) => void;
 };
 
-export function SystemPromptDialog({ open, customPrompt, defaultPrompt, onClose, onSave }: Props) {
+export function SystemPromptDialog({ open, onClose }: Props) {
+  const dispatch = useDispatch();
+  const customPrompt = useSelector(selectCustomSystemPrompt);
+  const title = useSelector(selectTitle);
+  const content = useSelector(selectOrderedContent);
+
   const [value, setValue] = React.useState('');
-  const defaultAtOpen = React.useRef('');
+  const [defaultAtOpen, setDefaultAtOpen] = React.useState('');
 
   React.useEffect(() => {
     if (open) {
+      const defaultPrompt = buildSystemPrompt(title, content);
       const initial = customPrompt ?? defaultPrompt;
       setValue(initial);
-      defaultAtOpen.current = defaultPrompt;
+      setDefaultAtOpen(defaultPrompt);
     }
-  }, [open, customPrompt, defaultPrompt]);
+  }, [open, customPrompt, title, content]);
 
-  const isDefault = value === defaultAtOpen.current;
+  const isDefault = value === defaultAtOpen;
 
   const handleReset = () => {
-    setValue(defaultAtOpen.current);
+    setValue(defaultAtOpen);
   };
 
   const handleSave = () => {
-    onSave(isDefault ? null : value);
+    dispatch({ type: CHAT_SYSTEM_PROMPT_CHANGED, payload: isDefault ? null : value });
     onClose();
   };
 
@@ -47,8 +56,8 @@ export function SystemPromptDialog({ open, customPrompt, defaultPrompt, onClose,
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           Passen Sie den Systemprompt für diese Sitzung an. Wenn kein benutzerdefinierter Prompt
-          gesetzt ist, wird der Standardprompt verwendet. Änderungen gelten nur bis zum Neuladen
-          der Seite.
+          gesetzt ist, wird der Standardprompt verwendet. Änderungen gelten nur bis zum Neuladen der
+          Seite.
         </Typography>
         <TextField
           multiline

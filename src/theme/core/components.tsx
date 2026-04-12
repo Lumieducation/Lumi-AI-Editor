@@ -155,6 +155,12 @@ const MuiRadio: Components<Theme>['MuiRadio'] = {
 
 // ----------------------------------------------------------------------
 
+const MuiDialog: Components<Theme>['MuiDialog'] = {
+  styleOverrides: {
+    paper: { padding: 24 },
+  },
+};
+
 export const components = {
   MuiCard,
   MuiLink,
@@ -168,4 +174,5 @@ export const components = {
   MuiCardHeader,
   MuiOutlinedInput,
   MuiFormControlLabel,
+  MuiDialog,
 };

@@ -70,7 +70,11 @@ export function useAiGeneration(
 
   const handleGenerateQuestion = async () => {
     if (!apiToken.trim()) {
-      setSnackbar({ open: true, message: 'Bitte geben Sie einen API-Token ein', severity: 'error' });
+      setSnackbar({
+        open: true,
+        message: 'Bitte geben Sie einen API-Token ein',
+        severity: 'error',
+      });
       return;
     }
     if (!aiDialog.context.trim()) {
@@ -177,7 +181,11 @@ Die Frage und alle Antworten müssen auf Deutsch sein. Erstelle mindestens 2 und
 
   const handleGenerateText = async () => {
     if (!apiToken.trim()) {
-      setSnackbar({ open: true, message: 'Bitte geben Sie einen API-Token ein', severity: 'error' });
+      setSnackbar({
+        open: true,
+        message: 'Bitte geben Sie einen API-Token ein',
+        severity: 'error',
+      });
       return;
     }
     if (!aiTextDialog.context.trim()) {

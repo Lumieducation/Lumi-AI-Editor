@@ -1,472 +1,219 @@
 import * as React from 'react';
 
 import Box from '@mui/material/Box';
-import Alert from '@mui/material/Alert';
-import Snackbar from '@mui/material/Snackbar';
+import Drawer from '@mui/material/Drawer';
+import Typography from '@mui/material/Typography';
+
+import { Iconify } from 'src/components/iconify';
+import type { IconifyName } from 'src/components/iconify/register-icons';
+import { useColorScheme } from '@mui/material/styles';
 
 import { sendMessage } from 'src/state/chat/thunks';
 import { useSelector, useDispatch } from 'src/state';
-import { buildSystemPrompt } from 'src/state/chat/prompts';
-import { chatReadAloudToggled } from 'src/state/chat/actions';
-import { CHAT_SYSTEM_PROMPT_CHANGED } from 'src/state/chat/action-types';
-import {
-  generateText,
-  generateQuestion,
-} from 'src/state/lumi-editor/lumiEditorThunks';
-import {
-  selectChatLoading,
-  selectChatMessages,
-  selectCustomSystemPrompt,
-  selectReadAloudEnabled,
-} from 'src/state/chat/selectors';
-import {
-  selectTitle,
-  selectProvider,
-  selectApiToken,
-  providerChanged,
-  apiTokenChanged,
-  selectHasContent,
-  selectApiEndpoint,
-  apiEndpointChanged,
-  createContentHelper,
-  selectOrderedContent,
-  worksheetContentsSet,
-  worksheetTitleChanged,
-  worksheetContentAdded,
-  worksheetContentUpdated,
-  worksheetContentDeleted,
-  worksheetContentDuplicated,
-} from 'src/state/lumi-editor';
+import { chatCleared } from 'src/state/chat/actions';
+import { selectApiToken } from 'src/state/lumi-editor';
 
-import { useMenus } from './hooks/use-menus';
-import { useSpeech } from './hooks/use-speech';
-import { metadata, drawerWidth } from './constants';
-import { useDragDrop } from './hooks/use-drag-drop';
-import { CommandMenu } from './components/command-menu';
-import { ContentMenu } from './components/content-menu';
-import { useFocusState } from './hooks/use-focus-state';
+import { metadata } from './constants';
+import { ChatPanel } from './components/chat-panel';
+import type { ChatPanelHandle } from './components/chat-panel';
 import { EditorHeader } from './components/editor-header';
 import { EditorCanvas } from './components/editor-canvas';
-import { AIChatHandle } from './components/ai-chat-handle';
-import { AIChatDrawer } from './components/ai-chat-drawer';
-import { TurnIntoMenu } from './components/turn-into-menu';
-import { SystemPromptDialog } from './components/system-prompt-dialog';
-import { generateH5PPackage, downloadH5PPackage } from '../../utils/h5p-generator';
+import { PreviewCanvas } from './components/preview-canvas';
+import { DatenschutzDialog } from './components/datenschutz-dialog';
+import { KeybindsDialog } from './components/keybinds-dialog';
+import { useEditorKeybinds } from './hooks/use-editor-keybinds';
 
-import type { ContentType, CommandOption, GeneratingSkeleton } from './types';
+// ----------------------------------------------------------------------
+
+const PANEL_WIDTH = 420;
+
+type DrawerTabProps = {
+  label: string;
+  icon: IconifyName;
+  open: boolean;
+  side: 'left' | 'right';
+  onClick: () => void;
+};
+
+function DrawerTab({ label, icon, open, side, onClick }: DrawerTabProps) {
+  return (
+    <Box
+      onClick={onClick}
+      sx={{
+        position: 'absolute',
+        top: '50%',
+        ...(side === 'left'
+          ? { left: open ? PANEL_WIDTH : 0, transform: 'translateY(-50%)' }
+          : { right: open ? PANEL_WIDTH : 0, transform: 'translateY(-50%)' }),
+        zIndex: 1200,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 1,
+        px: 1.25,
+        py: 2.5,
+        cursor: 'pointer',
+        bgcolor: 'background.paper',
+        border: 1,
+        borderColor: 'divider',
+        borderRadius: side === 'left' ? '0 6px 6px 0' : '6px 0 0 6px',
+        ...(side === 'left' ? { borderLeft: 0 } : { borderRight: 0 }),
+        boxShadow: 2,
+        transition: (theme) =>
+          theme.transitions.create(['left', 'right'], {
+            easing: theme.transitions.easing.sharp,
+            duration: theme.transitions.duration.leavingScreen,
+          }),
+        '&:hover': { bgcolor: 'action.hover' },
+      }}
+    >
+      <Iconify icon={icon} width={22} sx={{ color: open ? 'primary.main' : 'text.secondary' }} />
+      <Typography
+        variant="body2"
+        sx={{
+          writingMode: 'vertical-rl',
+          textOrientation: 'mixed',
+          transform: side === 'left' ? 'rotate(180deg)' : 'none',
+          color: open ? 'primary.main' : 'text.secondary',
+          fontWeight: open ? 600 : 400,
+          userSelect: 'none',
+          lineHeight: 1,
+        }}
+      >
+        {label}
+      </Typography>
+      <Iconify
+        icon={
+          side === 'left'
+            ? open
+              ? 'solar:alt-arrow-left-bold'
+              : 'solar:alt-arrow-right-bold'
+            : open
+              ? 'solar:alt-arrow-right-bold'
+              : 'solar:alt-arrow-left-bold'
+        }
+        width={16}
+        sx={{ color: 'text.disabled' }}
+      />
+    </Box>
+  );
+}
 
 // ----------------------------------------------------------------------
 
 function EditorPage() {
   const dispatch = useDispatch();
-
-  // Redux state (data only)
-  const provider = useSelector(selectProvider);
-  const apiEndpoint = useSelector(selectApiEndpoint);
   const apiToken = useSelector(selectApiToken);
-  const title = useSelector(selectTitle);
-  const content = useSelector(selectOrderedContent);
-  const hasContent = useSelector(selectHasContent);
-  const chatMessages = useSelector(selectChatMessages);
-  const customSystemPrompt = useSelector(selectCustomSystemPrompt);
-  const readAloudEnabled = useSelector(selectReadAloudEnabled);
+  const { mode, systemMode, setMode } = useColorScheme();
 
-  // Local UI state - System Prompt Dialog
-  const [systemPromptDialogOpen, setSystemPromptDialogOpen] = React.useState(false);
+  const [showEditor, setShowEditor] = React.useState(false);
+  const [showCanvas, setShowCanvas] = React.useState(false);
+  const [keybindsOpen, setKeybindsOpen] = React.useState(false);
 
-  // Local UI state - Chat
-  const [chatDrawerOpen, setChatDrawerOpen] = React.useState(false);
-  const [chatInput, setChatInput] = React.useState('');
-  const chatLoading = useSelector(selectChatLoading);
-  const chatMessagesEndRef = React.useRef<HTMLDivElement>(null);
+  const chatPanelRef = React.useRef<ChatPanelHandle>(null);
 
-  // Speech (STT + TTS)
-  const speech = useSpeech({
-    onTranscript: (text) => setChatInput(text),
-  });
-
-  // Auto-read the latest assistant message when read-aloud is enabled
-  const lastMessageRef = React.useRef<string | null>(null);
-  React.useEffect(() => {
-    if (!readAloudEnabled) return;
-    const last = chatMessages[chatMessages.length - 1];
-    if (!last || last.role !== 'assistant') return;
-    if (last.id === lastMessageRef.current) return;
-    lastMessageRef.current = last.id;
-    // Strip suggestion markers before speaking
-    const text = last.content.replace(/\[VORSCHLÄGE:.*?\]/s, '').trim();
-    speech.speak(text, last.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chatMessages, readAloudEnabled]);
-
-  // Local UI state - Snackbar
-  const [snackbar, setSnackbar] = React.useState<{
-    open: boolean;
-    message: string;
-    severity: 'success' | 'error' | 'info';
-  }>({
-    open: false,
-    message: '',
-    severity: 'success',
-  });
-
-  // Local UI state - Download
-  const [downloadLoading, setDownloadLoading] = React.useState(false);
-
-  // Local UI state - Generating skeletons
-  const [generatingSkeletons, setGeneratingSkeletons] = React.useState<GeneratingSkeleton[]>([]);
-
-  // Hooks for transient UI state
-  const menus = useMenus();
-  const focusState = useFocusState();
-  const dragDrop = useDragDrop(content, (newContent) =>
-    dispatch(worksheetContentsSet(newContent))
-  );
-
-  // Auto-scroll chat
-  React.useEffect(() => {
-    chatMessagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chatMessages]);
-
-  // Download handler
-  const handleDownload = async () => {
-    setDownloadLoading(true);
-    try {
-      setSnackbar({ open: true, message: 'H5P-Paket wird vorbereitet...', severity: 'info' });
-      const h5pBlob = await generateH5PPackage(title, content);
-      downloadH5PPackage(h5pBlob, title.trim() || 'interactive-book');
-      setSnackbar({ open: true, message: 'H5P-Paket erfolgreich heruntergeladen!', severity: 'success' });
-    } catch (error) {
-      setSnackbar({
-        open: true,
-        message: `Fehler beim Erstellen des H5P-Pakets: ${error instanceof Error ? error.message : 'Unbekannter Fehler'}`,
-        severity: 'error',
-      });
-    } finally {
-      setDownloadLoading(false);
-    }
-  };
-
-  // AI generation helpers
-  const handleGenerateQuestion = async (
-    mode: 'create' | 'addBelow' | 'transform',
-    targetContentId: string | null
-  ) => {
-    if (!apiToken.trim()) {
-      setSnackbar({ open: true, message: 'Bitte geben Sie einen API-Token ein', severity: 'error' });
-      return;
-    }
-    const skeletonId = `skeleton-${Date.now()}`;
-    setGeneratingSkeletons((prev) => [
-      ...prev,
-      { id: skeletonId, type: 'multiple-choice', mode, targetContentId },
-    ]);
-    try {
-      const result = await dispatch(generateQuestion({ mode, targetContentId })).unwrap();
-
-      if (mode === 'create') {
-        dispatch(worksheetContentAdded({ content: result, index: 0 }));
-      } else if (mode === 'addBelow' && targetContentId) {
-        const targetIndex = content.findIndex((c) => c.id === targetContentId);
-        dispatch(worksheetContentAdded({ content: result, index: targetIndex + 1 }));
-      } else if (mode === 'transform' && targetContentId) {
-        dispatch(
-          worksheetContentsSet(
-            content.map((item) =>
-              item.id === targetContentId ? { ...result, id: targetContentId } : item
-            )
-          )
-        );
-      }
-      setSnackbar({
-        open: true,
-        message: mode === 'transform' ? 'Inhalt erfolgreich umgewandelt' : 'Frage erfolgreich generiert',
-        severity: 'success',
-      });
-    } catch (error) {
-      setSnackbar({
-        open: true,
-        message: error instanceof Error ? error.message : 'Fehler beim Generieren der Frage',
-        severity: 'error',
-      });
-    } finally {
-      setGeneratingSkeletons((prev) => prev.filter((s) => s.id !== skeletonId));
-    }
-  };
-
-  const handleGenerateText = async (
-    mode: 'create' | 'addBelow' | 'transform',
-    targetContentId: string | null
-  ) => {
-    if (!apiToken.trim()) {
-      setSnackbar({ open: true, message: 'Bitte geben Sie einen API-Token ein', severity: 'error' });
-      return;
-    }
-    const skeletonId = `skeleton-${Date.now()}`;
-    setGeneratingSkeletons((prev) => [
-      ...prev,
-      { id: skeletonId, type: 'text', mode, targetContentId },
-    ]);
-    try {
-      const result = await dispatch(generateText({ mode, targetContentId })).unwrap();
-
-      if (mode === 'create') {
-        dispatch(worksheetContentAdded({ content: result, index: 0 }));
-      } else if (mode === 'addBelow' && targetContentId) {
-        const targetIndex = content.findIndex((c) => c.id === targetContentId);
-        dispatch(worksheetContentAdded({ content: result, index: targetIndex + 1 }));
-      } else if (mode === 'transform' && targetContentId) {
-        dispatch(
-          worksheetContentsSet(
-            content.map((item) =>
-              item.id === targetContentId ? { ...result, id: targetContentId } : item
-            )
-          )
-        );
-      }
-      setSnackbar({
-        open: true,
-        message: mode === 'transform' ? 'Inhalt erfolgreich umgewandelt' : 'Text erfolgreich generiert',
-        severity: 'success',
-      });
-    } catch (error) {
-      setSnackbar({
-        open: true,
-        message: error instanceof Error ? error.message : 'Fehler beim Generieren des Textes',
-        severity: 'error',
-      });
-    } finally {
-      setGeneratingSkeletons((prev) => prev.filter((s) => s.id !== skeletonId));
-    }
-  };
-
-  // Chat handlers
   const startGuidedCreation = () => {
-    if (!apiToken.trim()) {
-      setSnackbar({ open: true, message: 'Bitte geben Sie Ihren API-Token ein', severity: 'error' });
-      return;
-    }
-    setChatDrawerOpen(true);
+    if (!apiToken.trim()) return;
     dispatch(sendMessage('Hilf mir bitte ein Arbeitsblatt zu erstellen.', 'user'));
   };
 
-  const handleSendChatMessage = () => {
-    if (!apiToken.trim() || !chatInput.trim()) return;
-    const userInput = chatInput;
-    setChatInput('');
-    dispatch(sendMessage(userInput, 'user'));
-  };
+  const isDark = (mode === 'system' ? systemMode : mode) === 'dark';
 
-  // Command menu handlers
-  const handleCommandSelect = (option: CommandOption) => {
-    if (menus.commandMenu.contentId === null) return;
-    if (menus.commandMenu.mode === 'addBelow') {
-      const newContent = createContentHelper(option.contentType);
-      const currentIndex = content.findIndex((c) => c.id === menus.commandMenu.contentId);
-      dispatch(worksheetContentAdded({ content: newContent, index: currentIndex + 1 }));
-    }
-    menus.setCommandMenu({ anchor: null, contentId: null, mode: 'transform' });
-  };
-
-  const handleWelcomeContentCreate = (option: CommandOption) => {
-    if (!title || title.trim() === '') return;
-    const newContent = createContentHelper(option.contentType);
-    dispatch(worksheetContentsSet([newContent]));
-  };
-
-  const handleTurnInto = (contentId: string, targetType: ContentType) => {
-    const newContent = createContentHelper(targetType);
-    dispatch(
-      worksheetContentsSet(
-        content.map((item) => (item.id === contentId ? { ...newContent, id: contentId } : item))
-      )
-    );
-    menus.setContentMenu({ anchor: null, contentId: null });
-    menus.setTurnIntoMenuAnchor(null);
-  };
-
-  const handleAITurnInto = (contentId: string, targetType: ContentType) => {
-    if (targetType === 'multiple-choice') {
-      handleGenerateQuestion('transform', contentId);
-    } else if (targetType === 'text') {
-      handleGenerateText('transform', contentId);
-    }
-    menus.setContentMenu({ anchor: null, contentId: null });
-    menus.setTurnIntoMenuAnchor(null);
-  };
+  useEditorKeybinds({
+    onFocusInput: () => chatPanelRef.current?.focusInput(),
+    onToggleRecording: () => chatPanelRef.current?.toggleRecording(),
+    onNewConversation: () => dispatch(chatCleared()),
+    onToggleTheme: () => setMode(isDark ? 'light' : 'dark'),
+    onShowKeybinds: () => setKeybindsOpen((v) => !v),
+  });
 
   return (
     <>
       <title>{metadata.title}</title>
+      <DatenschutzDialog />
+      <KeybindsDialog open={keybindsOpen} onClose={() => setKeybindsOpen(false)} />
 
-      {/* Main Content Area */}
-      <Box
-        sx={{
-          minHeight: '100vh',
-          pr: chatDrawerOpen ? `${drawerWidth}px` : 0,
-          transition: (theme) =>
-            theme.transitions.create('padding-right', {
-              easing: theme.transitions.easing.sharp,
-              duration: theme.transitions.duration.leavingScreen,
-            }),
-        }}
-      >
-        {/* Header */}
-        <EditorHeader
-          provider={provider}
-          apiEndpoint={apiEndpoint}
-          apiToken={apiToken}
-          hasCustomSystemPrompt={customSystemPrompt !== null}
-          downloadLoading={downloadLoading}
-          hasContent={hasContent}
-          onProviderChange={(newProvider) => dispatch(providerChanged(newProvider))}
-          onEndpointChange={(endpoint) => dispatch(apiEndpointChanged(endpoint))}
-          onTokenChange={(token) => dispatch(apiTokenChanged(token))}
-          onSystemPromptEdit={() => setSystemPromptDialogOpen(true)}
-          onDownload={handleDownload}
-        />
+      <Box component="main" sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <EditorHeader onShowKeybinds={() => setKeybindsOpen(true)} />
 
-        {/* Editor Canvas */}
-        <EditorCanvas
-          title={title}
-          content={content}
-          generatingSkeletons={generatingSkeletons}
-          focusedTextId={focusState.focusedTextId}
-          focusedMCQId={focusState.focusedMCQId}
-          mcqTextValue={focusState.mcqTextValue}
-          dropTargetId={dragDrop.dropTargetId}
-          dropPosition={dragDrop.dropPosition}
-          onTitleChange={(newTitle) => dispatch(worksheetTitleChanged(newTitle))}
-          onContentUpdate={(id, updates) => dispatch(worksheetContentUpdated({ id, updates }))}
-          onDeleteContent={(id) => dispatch(worksheetContentDeleted(id))}
-          onAddBelowClick={(e, contentId) =>
-            menus.setCommandMenu({ anchor: e.currentTarget, contentId, mode: 'addBelow' })
-          }
-          onContentMenuClick={(e, contentId) =>
-            menus.setContentMenu({ anchor: e.currentTarget, contentId })
-          }
-          onDragStart={dragDrop.handleDragStart}
-          onDragEnd={() => dragDrop.setDragId(null)}
-          onDragOver={dragDrop.handleDragOver}
-          onDrop={dragDrop.handleDrop}
-          onTextFocus={focusState.setFocusedTextId}
-          onTextBlur={() => focusState.setFocusedTextId(null)}
-          onMCQFocus={(id, textValue) => {
-            focusState.setFocusedMCQId(id);
-            focusState.setMcqTextValue(textValue);
-          }}
-          onMCQBlur={() => focusState.setFocusedMCQId(null)}
-          onMCQTextChange={focusState.setMcqTextValue}
-          onStartGuidedCreation={startGuidedCreation}
-          onWelcomeContentCreate={handleWelcomeContentCreate}
-          onOpenAiQuestionDialog={() => handleGenerateQuestion('create', null)}
-          onOpenAiTextDialog={() => handleGenerateText('create', null)}
-        />
+        <Box sx={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
+          {/* Left drawer: Editor */}
+          <Drawer
+            variant="persistent"
+            anchor="left"
+            open={showEditor}
+            sx={{
+              width: showEditor ? PANEL_WIDTH : 0,
+              flexShrink: 0,
+              '& .MuiDrawer-paper': {
+                width: PANEL_WIDTH,
+                position: 'absolute',
+                height: '100%',
+                boxSizing: 'border-box',
+              },
+            }}
+          >
+            <EditorCanvas
+              onStartGuidedCreation={startGuidedCreation}
+              onClose={() => setShowEditor(false)}
+            />
+          </Drawer>
 
-        {/* AI Chat Handle */}
-        {!chatDrawerOpen && <AIChatHandle onClick={() => setChatDrawerOpen(true)} />}
+          {/* Pull tab: Editor */}
+          <DrawerTab
+            label="Editor"
+            icon="solar:pen-bold"
+            open={showEditor}
+            side="left"
+            onClick={() => setShowEditor((v) => !v)}
+          />
+
+          {/* Center: AI Chat (always visible) */}
+          <Box
+            sx={{
+              height: '100%',
+              overflow: 'hidden',
+              ml: showEditor ? `${PANEL_WIDTH}px` : 0,
+              mr: showCanvas ? `${PANEL_WIDTH}px` : 0,
+              transition: (theme) =>
+                theme.transitions.create(['margin'], {
+                  easing: theme.transitions.easing.sharp,
+                  duration: theme.transitions.duration.leavingScreen,
+                }),
+            }}
+          >
+            <ChatPanel ref={chatPanelRef} onStartGuidedCreation={startGuidedCreation} />
+          </Box>
+
+          {/* Pull tab: Vorschau */}
+          <DrawerTab
+            label="Vorschau"
+            icon="solar:eye-bold"
+            open={showCanvas}
+            side="right"
+            onClick={() => setShowCanvas((v) => !v)}
+          />
+
+          {/* Right drawer: Preview */}
+          <Drawer
+            variant="persistent"
+            anchor="right"
+            open={showCanvas}
+            sx={{
+              width: showCanvas ? PANEL_WIDTH : 0,
+              flexShrink: 0,
+              '& .MuiDrawer-paper': {
+                width: PANEL_WIDTH,
+                position: 'absolute',
+                height: '100%',
+                boxSizing: 'border-box',
+              },
+            }}
+          >
+            <PreviewCanvas onClose={() => setShowCanvas(false)} />
+          </Drawer>
+        </Box>
       </Box>
-
-      {/* AI Chat Drawer */}
-      <AIChatDrawer
-        open={chatDrawerOpen}
-        apiToken={apiToken}
-        chatMessages={chatMessages}
-        chatInput={chatInput}
-        chatLoading={chatLoading}
-        chatMessagesEndRef={chatMessagesEndRef}
-        readAloudEnabled={readAloudEnabled}
-        isListening={speech.isListening}
-        isSpeaking={speech.isSpeaking}
-        speakingMessageId={speech.speakingId}
-        sttSupported={speech.sttSupported}
-        ttsSupported={speech.ttsSupported}
-        onClose={() => setChatDrawerOpen(false)}
-        onChatInputChange={setChatInput}
-        onSendMessage={handleSendChatMessage}
-        onStartGuidedCreation={startGuidedCreation}
-        onSuggestionClick={(text) => {
-          dispatch(sendMessage(text, 'user'));
-        }}
-        onReadAloudToggle={() => dispatch(chatReadAloudToggled())}
-        onMicClick={() => {
-          if (speech.isListening) {
-            speech.stopListening();
-          } else {
-            speech.startListening();
-          }
-        }}
-        onSpeakMessage={speech.speak}
-        onStopSpeaking={speech.stopSpeaking}
-      />
-
-      {/* Command Menu */}
-      <CommandMenu
-        menuState={menus.commandMenu}
-        onClose={() => menus.setCommandMenu({ anchor: null, contentId: null, mode: 'transform' })}
-        onSelect={handleCommandSelect}
-        onAIButtonClick={(contentType, contentId) => {
-          const mode = menus.commandMenu.mode === 'transform' ? 'transform' : 'addBelow';
-          if (contentType === 'multiple-choice') {
-            handleGenerateQuestion(mode, contentId);
-          } else if (contentType === 'text') {
-            handleGenerateText(mode, contentId);
-          }
-          menus.setCommandMenu({ anchor: null, contentId: null, mode: 'transform' });
-        }}
-      />
-
-      {/* Content Menu */}
-      <ContentMenu
-        menuState={menus.contentMenu}
-        onClose={() => menus.setContentMenu({ anchor: null, contentId: null })}
-        onDuplicate={() => {
-          if (menus.contentMenu.contentId) {
-            dispatch(worksheetContentDuplicated(menus.contentMenu.contentId));
-          }
-          menus.setContentMenu({ anchor: null, contentId: null });
-        }}
-        onTurnIntoHover={(e) => menus.setTurnIntoMenuAnchor(e.currentTarget)}
-        onTurnIntoClick={(e) => menus.setTurnIntoMenuAnchor(e.currentTarget)}
-      />
-
-      {/* Turn Into Submenu */}
-      <TurnIntoMenu
-        anchorEl={menus.turnIntoMenuAnchor}
-        onClose={() => menus.setTurnIntoMenuAnchor(null)}
-        onMouseLeave={() => menus.setTurnIntoMenuAnchor(null)}
-        onSelect={(contentType) => {
-          if (menus.contentMenu.contentId) handleTurnInto(menus.contentMenu.contentId, contentType);
-        }}
-        onAITransform={(contentType) => {
-          if (menus.contentMenu.contentId) handleAITurnInto(menus.contentMenu.contentId, contentType);
-        }}
-      />
-
-      {/* System Prompt Dialog */}
-      <SystemPromptDialog
-        open={systemPromptDialogOpen}
-        customPrompt={customSystemPrompt}
-        defaultPrompt={buildSystemPrompt(title, content)}
-        onClose={() => setSystemPromptDialogOpen(false)}
-        onSave={(prompt) => dispatch({ type: CHAT_SYSTEM_PROMPT_CHANGED, payload: prompt })}
-      />
-
-      {/* Snackbar */}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={6000}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert
-          onClose={() => setSnackbar({ ...snackbar, open: false })}
-          severity={snackbar.severity}
-          sx={{ width: '100%' }}
-        >
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
     </>
   );
 }

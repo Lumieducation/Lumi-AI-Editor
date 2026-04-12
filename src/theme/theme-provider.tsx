@@ -20,7 +20,13 @@ export function ThemeProvider({ themeOverrides, children, ...other }: ThemeProvi
   });
 
   return (
-    <ThemeVarsProvider disableTransitionOnChange theme={theme} {...other}>
+    <ThemeVarsProvider
+      theme={theme}
+      defaultMode="system"
+      modeStorageKey="color-scheme"
+      disableTransitionOnChange
+      {...other}
+    >
       <CssBaseline />
       {children}
     </ThemeVarsProvider>

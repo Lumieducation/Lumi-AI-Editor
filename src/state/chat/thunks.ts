@@ -1,11 +1,18 @@
 import type { RootState, AppDispatch } from 'src/state';
 import type { Content } from 'src/state/lumi-editor/types';
 
-import axios from 'axios';
-
 import { PROVIDERS } from 'src/state/lumi-editor/providers';
 import { worksheetContentsSet, worksheetTitleChanged } from 'src/state/lumi-editor/lumiEditorSlice';
-import { selectTitle, selectApiToken, selectProvider, selectApiEndpoint, selectOrderedContent } from 'src/state/lumi-editor/lumiEditorSelectors';
+import {
+  selectTitle,
+  selectApiToken,
+  selectApiModel,
+  selectProvider,
+  selectApiEndpoint,
+  selectOrderedContent,
+} from 'src/state/lumi-editor/lumiEditorSelectors';
+
+import { buildApiErrorMessage, extractTechnicalFromJson } from 'src/utils/api-error';
 
 import { chatMessageAdded } from './actions';
 import { buildSystemPrompt } from './prompts';
@@ -60,9 +67,10 @@ function extractWorksheetBlock(raw: string): {
 
   // Find the closing ] of the outer marker; if missing, strip to end of string
   const blockEnd = raw.indexOf(']', jsonEnd);
-  const displayText = blockEnd === -1
-    ? raw.slice(0, blockStart).trim()
-    : (raw.slice(0, blockStart) + raw.slice(blockEnd + 1)).trim();
+  const displayText =
+    blockEnd === -1
+      ? raw.slice(0, blockStart).trim()
+      : (raw.slice(0, blockStart) + raw.slice(blockEnd + 1)).trim();
 
   try {
     const payload = JSON.parse(raw.slice(jsonStart, jsonEnd + 1)) as WorksheetUpdatePayload;
@@ -98,8 +106,17 @@ function applyWorksheetUpdate(update: WorksheetUpdatePayload, dispatch: AppDispa
 
 // ----------------------------------------------------------------------
 
+const MOCK_MODE = import.meta.env.VITE_MOCK_CHAT === 'true';
+
+/** Returns a canned echo response for local development (no API key needed). */
+function mockReply(userMessage: string): string {
+  return `[Mock] Du hast geschrieben: „${userMessage}"`;
+}
+
+// ----------------------------------------------------------------------
+
 export const sendMessage =
-  (body: string, senderId: string) =>
+  (body: string, senderId: string, audioUrl?: string) =>
   async (dispatch: AppDispatch, getState: () => RootState): Promise<void> => {
     dispatch({ type: CHAT_API_PENDING });
     dispatch(
@@ -108,14 +125,30 @@ export const sendMessage =
         role: senderId === ASSISTANT_SENDER_ID ? 'assistant' : 'user',
         content: body,
         createdAt: Date.now(),
+        audioUrl,
       })
     );
+
+    if (MOCK_MODE) {
+      await new Promise((r) => setTimeout(r, 400)); // simulate network delay
+      dispatch(
+        chatMessageAdded({
+          id: crypto.randomUUID(),
+          role: 'assistant',
+          content: mockReply(body),
+          createdAt: Date.now(),
+        })
+      );
+      dispatch({ type: CHAT_API_SETTLED });
+      return;
+    }
 
     try {
       const state = getState();
       const { messages } = state.chat;
       const apiToken = selectApiToken(state);
       const apiEndpoint = selectApiEndpoint(state);
+      const apiModel = selectApiModel(state);
       const provider = selectProvider(state);
       const title = selectTitle(state);
       const content = selectOrderedContent(state);
@@ -140,17 +173,26 @@ export const sendMessage =
       };
 
       if (PROVIDERS[provider].requiresModel) {
-        requestBody.model = 'gpt-5.4';
+        requestBody.model = apiModel;
       }
 
-      const response = await axios.post(apiEndpoint, requestBody, {
+      const response = await fetch(apiEndpoint, {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiToken}`,
         },
+        body: JSON.stringify(requestBody),
       });
 
-      const rawReply: string = response.data.choices[0].message.content;
+      const data = await response.json();
+
+      if (!response.ok) {
+        const technical = extractTechnicalFromJson(data, response.status, response.statusText);
+        throw new Error(buildApiErrorMessage(response.status, technical));
+      }
+
+      const rawReply: string = data.choices[0].message.content;
 
       // Strip worksheet block from chat text and apply update if parseable
       const { displayText: reply, payload } = extractWorksheetBlock(rawReply);
