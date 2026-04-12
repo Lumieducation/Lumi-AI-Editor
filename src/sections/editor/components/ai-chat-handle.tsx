@@ -38,7 +38,7 @@ export function AIChatHandle({ onClick }: AIChatHandleProps) {
         },
       }}
     >
-      <Iconify icon="solar:cup-star-bold" width={24} sx={{ mb: 1 }} />
+      <Iconify icon="solar:robot-bold" width={24} sx={{ mb: 1 }} />
       <Typography
         variant="caption"
         sx={{

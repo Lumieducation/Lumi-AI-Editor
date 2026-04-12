@@ -81,7 +81,7 @@ export function ContentOptionsGrid({ onCreateContent, onOpenAiDialog }: ContentO
                 fullWidth
                 size="small"
                 variant="outlined"
-                startIcon={<Iconify icon="solar:cup-star-bold" width={16} />}
+                startIcon={<Iconify icon="solar:robot-bold" width={16} />}
                 onClick={(e) => {
                   e.stopPropagation();
                   if (option.contentType === 'multiple-choice') {

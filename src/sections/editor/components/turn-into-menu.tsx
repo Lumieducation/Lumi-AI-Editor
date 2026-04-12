@@ -74,7 +74,7 @@ export function TurnIntoMenu({
                 },
               }}
             >
-              <Iconify icon="solar:cup-star-bold" width={16} />
+              <Iconify icon="solar:robot-bold" width={16} />
             </IconButton>
           </Tooltip>
         </MenuItem>

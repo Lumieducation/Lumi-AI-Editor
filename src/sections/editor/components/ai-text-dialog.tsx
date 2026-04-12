@@ -34,7 +34,7 @@ export function AITextDialog({
     <Dialog open={dialogState.open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle>
         <Stack direction="row" alignItems="center" spacing={1}>
-          <Iconify icon="solar:cup-star-bold" width={24} />
+          <Iconify icon="solar:robot-bold" width={24} />
           <span>Text mit KI generieren</span>
         </Stack>
       </DialogTitle>
@@ -73,7 +73,7 @@ export function AITextDialog({
             dialogState.loading ? (
               <CircularProgress size={18} color="inherit" />
             ) : (
-              <Iconify icon="solar:cup-star-bold" width={18} />
+              <Iconify icon="solar:robot-bold" width={18} />
             )
           }
         >
