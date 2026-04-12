@@ -61,6 +61,7 @@ export function EditorHeader({ onShowKeybinds }: EditorHeaderProps) {
               setSprache(e.target.value);
               localStorage.setItem('sprache', e.target.value);
             }}
+            inputProps={{ 'aria-label': 'Sprachniveau' }}
             sx={{ fontSize: 14, width: 180 }}
           >
             <MenuItem value="leichte">Leichte Sprache</MenuItem>

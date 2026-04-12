@@ -133,7 +133,7 @@ function EditorPage() {
       <DatenschutzDialog />
       <KeybindsDialog open={keybindsOpen} onClose={() => setKeybindsOpen(false)} />
 
-      <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <Box component="main" sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <EditorHeader onShowKeybinds={() => setKeybindsOpen(true)} />
 
         <Box sx={{ flex: 1, overflow: 'hidden', position: 'relative' }}>

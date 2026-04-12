@@ -29,7 +29,8 @@ import {
   worksheetContentDuplicated,
 } from 'src/state/lumi-editor';
 import { generateText, generateQuestion } from 'src/state/lumi-editor/lumiEditorThunks';
-import { generateH5PPackage, downloadH5PPackage } from 'src/utils/h5p-generator';
+
+type H5PModules = typeof import('src/utils/h5p-generator');
 
 import { ContentItem } from './content-item';
 import { WelcomeState } from './welcome-state';
@@ -61,6 +62,21 @@ export function EditorCanvas({ onStartGuidedCreation, onClose }: EditorCanvasPro
   const apiToken = useSelector(selectApiToken);
   const hasContent = useSelector(selectHasContent);
 
+  const h5pModules = React.useRef<H5PModules | null>(null);
+
+  const preloadH5P = () => {
+    if (h5pModules.current) return;
+    import('src/utils/h5p-generator').then((m) => {
+      h5pModules.current = m;
+    });
+  };
+
+  const loadH5PModules = async (): Promise<H5PModules> => {
+    if (h5pModules.current) return h5pModules.current;
+    h5pModules.current = await import('src/utils/h5p-generator');
+    return h5pModules.current;
+  };
+
   const [generatingSkeletons, setGeneratingSkeletons] = React.useState<GeneratingSkeleton[]>([]);
   const [downloadLoading, setDownloadLoading] = React.useState(false);
   const [snackbar, setSnackbar] = React.useState<{
@@ -73,6 +89,7 @@ export function EditorCanvas({ onStartGuidedCreation, onClose }: EditorCanvasPro
     setDownloadLoading(true);
     try {
       setSnackbar({ open: true, message: 'H5P-Paket wird vorbereitet...', severity: 'info' });
+      const { generateH5PPackage, downloadH5PPackage } = await loadH5PModules();
       const h5pBlob = await generateH5PPackage(title, content);
       downloadH5PPackage(h5pBlob, title.trim() || 'interactive-book');
       setSnackbar({
@@ -410,6 +427,7 @@ export function EditorCanvas({ onStartGuidedCreation, onClose }: EditorCanvasPro
                 <Iconify icon="solar:download-bold" width={18} />
               )
             }
+            onMouseEnter={preloadH5P}
             onClick={handleDownload}
             disabled={!hasContent || downloadLoading}
           >

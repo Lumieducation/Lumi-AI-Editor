@@ -156,6 +156,11 @@ export const palette: Partial<Record<ThemeColorScheme, ColorSystemOptions['palet
   },
   dark: {
     ...basePalette,
+    primary: {
+      ...primary,
+      main: primary.light,
+      contrastText: '#0C1B2E',
+    },
     text: text.dark,
     background: background.dark,
     action: action.dark,
