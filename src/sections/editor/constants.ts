@@ -7,7 +7,7 @@ export { PROVIDERS, DEFAULT_PROVIDER } from 'src/state/lumi-editor/providers';
 
 // ----------------------------------------------------------------------
 
-export const metadata = { title: `Arbeitsblatt-Editor - ${CONFIG.appName}` };
+export const metadata = { title: CONFIG.appName };
 
 export const drawerWidth = 450;
 

@@ -17,6 +17,20 @@ import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 
 import { Iconify } from 'src/components/iconify';
+import { useSelector, useDispatch } from 'src/state';
+import { selectCustomSystemPrompt } from 'src/state/chat/selectors';
+import {
+  selectProvider,
+  selectApiToken,
+  selectApiModel,
+  selectApiEndpoint,
+  selectTranscriptionLanguage,
+  providerChanged,
+  apiTokenChanged,
+  apiModelChanged,
+  apiEndpointChanged,
+  transcriptionLanguageChanged,
+} from 'src/state/lumi-editor';
 
 import { PROVIDERS } from '../constants';
 
@@ -26,29 +40,21 @@ import type { ProviderType } from '../types';
 
 type Props = {
   open: boolean;
-  provider: ProviderType;
-  apiEndpoint: string;
-  apiToken: string;
-  apiModel: string;
-  transcriptionLanguage: string;
-  hasCustomSystemPrompt: boolean;
   onClose: () => void;
-  onSave: (provider: ProviderType, endpoint: string, token: string, model: string, language: string) => void;
   onSystemPromptEdit: () => void;
 };
 
-export function AISettingsDialog({
-  open,
-  provider,
-  apiEndpoint,
-  apiToken,
-  apiModel,
-  transcriptionLanguage,
-  hasCustomSystemPrompt,
-  onClose,
-  onSave,
-  onSystemPromptEdit,
-}: Props) {
+export function AISettingsDialog({ open, onClose, onSystemPromptEdit }: Props) {
+  const dispatch = useDispatch();
+
+  const provider = useSelector(selectProvider);
+  const apiEndpoint = useSelector(selectApiEndpoint);
+  const apiToken = useSelector(selectApiToken);
+  const apiModel = useSelector(selectApiModel);
+  const transcriptionLanguage = useSelector(selectTranscriptionLanguage);
+  const customSystemPrompt = useSelector(selectCustomSystemPrompt);
+  const hasCustomSystemPrompt = customSystemPrompt !== null;
+
   const [localProvider, setLocalProvider] = React.useState<ProviderType>(provider);
   const [localEndpoint, setLocalEndpoint] = React.useState(apiEndpoint);
   const [localToken, setLocalToken] = React.useState(apiToken);
@@ -81,7 +87,11 @@ export function AISettingsDialog({
   const handleSave = () => {
     setSubmitted(true);
     if (!localEndpoint.trim() || !localToken.trim()) return;
-    onSave(localProvider, localEndpoint, localToken, localModel, localLanguage);
+    dispatch(providerChanged(localProvider));
+    dispatch(apiEndpointChanged(localEndpoint));
+    dispatch(apiTokenChanged(localToken));
+    dispatch(apiModelChanged(localModel));
+    dispatch(transcriptionLanguageChanged(localLanguage));
     onClose();
   };
 
@@ -182,7 +192,9 @@ export function AISettingsDialog({
             <Box>
               <Typography variant="subtitle2">Systemprompt</Typography>
               <Typography variant="caption" color="text.secondary">
-                {hasCustomSystemPrompt ? 'Benutzerdefinierter Prompt aktiv' : 'Standardprompt wird verwendet'}
+                {hasCustomSystemPrompt
+                  ? 'Benutzerdefinierter Prompt aktiv'
+                  : 'Standardprompt wird verwendet'}
               </Typography>
             </Box>
             <Button

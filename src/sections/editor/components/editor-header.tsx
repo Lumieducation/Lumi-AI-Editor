@@ -1,82 +1,138 @@
-import Badge from '@mui/material/Badge';
+import * as React from 'react';
+
 import Box from '@mui/material/Box';
+import Alert from '@mui/material/Alert';
+import Badge from '@mui/material/Badge';
 import Button from '@mui/material/Button';
 import Tooltip from '@mui/material/Tooltip';
+import Snackbar from '@mui/material/Snackbar';
 import IconButton from '@mui/material/IconButton';
 import CircularProgress from '@mui/material/CircularProgress';
 import { useColorScheme } from '@mui/material/styles';
 
 import { Iconify } from 'src/components/iconify';
+import { useSelector } from 'src/state';
+import { selectApiToken, selectHasContent, selectTitle, selectOrderedContent } from 'src/state/lumi-editor';
+import { generateH5PPackage, downloadH5PPackage } from 'src/utils/h5p-generator';
+
+import { AISettingsDialog } from './ai-settings-dialog';
+import { SystemPromptDialog } from './system-prompt-dialog';
 
 // ----------------------------------------------------------------------
 
-type EditorHeaderProps = {
-  apiToken: string;
-  downloadLoading: boolean;
-  hasContent: boolean;
-  onSettingsClick: () => void;
-  onDownload: () => void;
-};
-
-export function EditorHeader({
-  apiToken,
-  downloadLoading,
-  hasContent,
-  onSettingsClick,
-  onDownload,
-}: EditorHeaderProps) {
+export function EditorHeader() {
   const { mode, systemMode, setMode } = useColorScheme();
   const resolvedMode = mode === 'system' ? systemMode : mode;
   const isDark = resolvedMode === 'dark';
 
-  return (
-    <Box
-      sx={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        px: 3,
-        py: 2,
-        borderBottom: 1,
-        borderColor: 'divider',
-      }}
-    >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-        <Tooltip title={apiToken ? 'KI-Einstellungen' : 'KI-Einstellungen – API-Token fehlt'}>
-          <Badge
-            variant="dot"
-            color="error"
-            invisible={!!apiToken}
-            overlap="circular"
-            anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-          >
-            <IconButton onClick={onSettingsClick}>
-              <Iconify icon="solar:settings-bold-duotone" width={22} />
-            </IconButton>
-          </Badge>
-        </Tooltip>
+  const apiToken = useSelector(selectApiToken);
+  const hasContent = useSelector(selectHasContent);
+  const title = useSelector(selectTitle);
+  const content = useSelector(selectOrderedContent);
 
-        <Tooltip title={isDark ? 'Helles Design' : 'Dunkles Design'}>
-          <IconButton onClick={() => setMode(isDark ? 'light' : 'dark')}>
-            <Iconify icon={isDark ? 'solar:sun-bold' : 'solar:moon-bold'} width={22} />
-          </IconButton>
-        </Tooltip>
+  const [aiSettingsDialogOpen, setAiSettingsDialogOpen] = React.useState(false);
+  const [systemPromptDialogOpen, setSystemPromptDialogOpen] = React.useState(false);
+  const [downloadLoading, setDownloadLoading] = React.useState(false);
+  const [snackbar, setSnackbar] = React.useState<{
+    open: boolean;
+    message: string;
+    severity: 'success' | 'error' | 'info';
+  }>({ open: false, message: '', severity: 'success' });
+
+  const handleDownload = async () => {
+    setDownloadLoading(true);
+    try {
+      setSnackbar({ open: true, message: 'H5P-Paket wird vorbereitet...', severity: 'info' });
+      const h5pBlob = await generateH5PPackage(title, content);
+      downloadH5PPackage(h5pBlob, title.trim() || 'interactive-book');
+      setSnackbar({ open: true, message: 'H5P-Paket erfolgreich heruntergeladen!', severity: 'success' });
+    } catch (error) {
+      setSnackbar({
+        open: true,
+        message: `Fehler beim Erstellen des H5P-Pakets: ${error instanceof Error ? error.message : 'Unbekannter Fehler'}`,
+        severity: 'error',
+      });
+    } finally {
+      setDownloadLoading(false);
+    }
+  };
+
+  return (
+    <>
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          px: 3,
+          py: 2,
+          borderBottom: 1,
+          borderColor: 'divider',
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          <Tooltip title={apiToken ? 'KI-Einstellungen' : 'KI-Einstellungen – API-Token fehlt'}>
+            <Badge
+              variant="dot"
+              color="error"
+              invisible={!!apiToken}
+              overlap="circular"
+              anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+            >
+              <IconButton onClick={() => setAiSettingsDialogOpen(true)}>
+                <Iconify icon="solar:settings-bold-duotone" width={22} />
+              </IconButton>
+            </Badge>
+          </Tooltip>
+
+          <Tooltip title={isDark ? 'Helles Design' : 'Dunkles Design'}>
+            <IconButton onClick={() => setMode(isDark ? 'light' : 'dark')}>
+              <Iconify icon={isDark ? 'solar:sun-bold' : 'solar:moon-bold'} width={22} />
+            </IconButton>
+          </Tooltip>
+        </Box>
+
+        <Button
+          variant="contained"
+          startIcon={
+            downloadLoading ? (
+              <CircularProgress size={20} color="inherit" />
+            ) : (
+              <Iconify icon="solar:download-bold" />
+            )
+          }
+          onClick={handleDownload}
+          disabled={!hasContent || downloadLoading}
+        >
+          {downloadLoading ? 'Wird vorbereitet...' : 'Herunterladen'}
+        </Button>
       </Box>
 
-      <Button
-        variant="contained"
-        startIcon={
-          downloadLoading ? (
-            <CircularProgress size={20} color="inherit" />
-          ) : (
-            <Iconify icon="solar:download-bold" />
-          )
-        }
-        onClick={onDownload}
-        disabled={!hasContent || downloadLoading}
+      <AISettingsDialog
+        open={aiSettingsDialogOpen}
+        onClose={() => setAiSettingsDialogOpen(false)}
+        onSystemPromptEdit={() => setSystemPromptDialogOpen(true)}
+      />
+
+      <SystemPromptDialog
+        open={systemPromptDialogOpen}
+        onClose={() => setSystemPromptDialogOpen(false)}
+      />
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={6000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
-        {downloadLoading ? 'Wird vorbereitet...' : 'Herunterladen'}
-      </Button>
-    </Box>
+        <Alert
+          onClose={() => setSnackbar({ ...snackbar, open: false })}
+          severity={snackbar.severity}
+          sx={{ width: '100%' }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
+    </>
   );
 }

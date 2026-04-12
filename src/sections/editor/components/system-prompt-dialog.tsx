@@ -8,27 +8,36 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
+import { useSelector, useDispatch } from 'src/state';
+import { buildSystemPrompt } from 'src/state/chat/prompts';
+import { CHAT_SYSTEM_PROMPT_CHANGED } from 'src/state/chat/action-types';
+import { selectCustomSystemPrompt } from 'src/state/chat/selectors';
+import { selectTitle, selectOrderedContent } from 'src/state/lumi-editor';
+
 // ----------------------------------------------------------------------
 
 type Props = {
   open: boolean;
-  customPrompt: string | null;
-  defaultPrompt: string;
   onClose: () => void;
-  onSave: (prompt: string | null) => void;
 };
 
-export function SystemPromptDialog({ open, customPrompt, defaultPrompt, onClose, onSave }: Props) {
+export function SystemPromptDialog({ open, onClose }: Props) {
+  const dispatch = useDispatch();
+  const customPrompt = useSelector(selectCustomSystemPrompt);
+  const title = useSelector(selectTitle);
+  const content = useSelector(selectOrderedContent);
+
   const [value, setValue] = React.useState('');
   const [defaultAtOpen, setDefaultAtOpen] = React.useState('');
 
   React.useEffect(() => {
     if (open) {
+      const defaultPrompt = buildSystemPrompt(title, content);
       const initial = customPrompt ?? defaultPrompt;
       setValue(initial);
       setDefaultAtOpen(defaultPrompt);
     }
-  }, [open, customPrompt, defaultPrompt]);
+  }, [open, customPrompt, title, content]);
 
   const isDefault = value === defaultAtOpen;
 
@@ -37,7 +46,7 @@ export function SystemPromptDialog({ open, customPrompt, defaultPrompt, onClose,
   };
 
   const handleSave = () => {
-    onSave(isDefault ? null : value);
+    dispatch({ type: CHAT_SYSTEM_PROMPT_CHANGED, payload: isDefault ? null : value });
     onClose();
   };
 
