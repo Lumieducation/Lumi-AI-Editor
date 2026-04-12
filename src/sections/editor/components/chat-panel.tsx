@@ -1,5 +1,10 @@
 import * as React from 'react';
 
+export type ChatPanelHandle = {
+  focusInput: () => void;
+  toggleRecording: () => void;
+};
+
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
@@ -48,7 +53,10 @@ type ChatPanelProps = {
   onStartGuidedCreation: () => void;
 };
 
-export function ChatPanel({ onStartGuidedCreation }: ChatPanelProps) {
+export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(function ChatPanel(
+  { onStartGuidedCreation },
+  ref
+) {
   const dispatch = useDispatch();
 
   const apiToken = useSelector(selectApiToken);
@@ -60,6 +68,7 @@ export function ChatPanel({ onStartGuidedCreation }: ChatPanelProps) {
 
   const [chatInput, setChatInput] = React.useState('');
   const chatMessagesEndRef = React.useRef<HTMLDivElement>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
 
   const onTranscript = React.useCallback(
     (text: string, audioUrl?: string) => {
@@ -70,6 +79,15 @@ export function ChatPanel({ onStartGuidedCreation }: ChatPanelProps) {
   );
 
   const speech = useSpeech({ apiToken, apiEndpoint, transcriptionLanguage, onTranscript });
+
+  React.useImperativeHandle(ref, () => ({
+    focusInput: () => inputRef.current?.focus(),
+    toggleRecording: () => {
+      if (!speech.sttSupported || chatLoading || !apiToken || speech.isTranscribing) return;
+      if (speech.isListening) speech.stopListening();
+      else speech.startListening();
+    },
+  }), [speech, chatLoading, apiToken]);
 
   const lastReadMessageRef = React.useRef<string | null>(null);
   React.useEffect(() => {
@@ -376,6 +394,7 @@ export function ChatPanel({ onStartGuidedCreation }: ChatPanelProps) {
             placeholder="Bitte die KI um Hilfe bei deinem Arbeitsblatt..."
             variant="outlined"
             size="small"
+            inputRef={inputRef}
             value={chatInput}
             onChange={(e) => setChatInput(e.target.value)}
             disabled={chatLoading || !apiToken}
@@ -408,4 +427,4 @@ export function ChatPanel({ onStartGuidedCreation }: ChatPanelProps) {
       </Box>
     </Box>
   );
-}
+});

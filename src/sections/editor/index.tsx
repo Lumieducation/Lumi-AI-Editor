@@ -6,16 +6,22 @@ import Typography from '@mui/material/Typography';
 
 import { Iconify } from 'src/components/iconify';
 import type { IconifyName } from 'src/components/iconify/register-icons';
+import { useColorScheme } from '@mui/material/styles';
+
 import { sendMessage } from 'src/state/chat/thunks';
 import { useSelector, useDispatch } from 'src/state';
+import { chatCleared } from 'src/state/chat/actions';
 import { selectApiToken } from 'src/state/lumi-editor';
 
 import { metadata } from './constants';
 import { ChatPanel } from './components/chat-panel';
+import type { ChatPanelHandle } from './components/chat-panel';
 import { EditorHeader } from './components/editor-header';
 import { EditorCanvas } from './components/editor-canvas';
 import { PreviewCanvas } from './components/preview-canvas';
 import { DatenschutzDialog } from './components/datenschutz-dialog';
+import { KeybindsDialog } from './components/keybinds-dialog';
+import { useEditorKeybinds } from './hooks/use-editor-keybinds';
 
 // ----------------------------------------------------------------------
 
@@ -79,8 +85,12 @@ function DrawerTab({ label, icon, open, side, onClick }: DrawerTabProps) {
       <Iconify
         icon={
           side === 'left'
-            ? open ? 'solar:alt-arrow-left-bold' : 'solar:alt-arrow-right-bold'
-            : open ? 'solar:alt-arrow-right-bold' : 'solar:alt-arrow-left-bold'
+            ? open
+              ? 'solar:alt-arrow-left-bold'
+              : 'solar:alt-arrow-right-bold'
+            : open
+              ? 'solar:alt-arrow-right-bold'
+              : 'solar:alt-arrow-left-bold'
         }
         width={16}
         sx={{ color: 'text.disabled' }}
@@ -94,27 +104,37 @@ function DrawerTab({ label, icon, open, side, onClick }: DrawerTabProps) {
 function EditorPage() {
   const dispatch = useDispatch();
   const apiToken = useSelector(selectApiToken);
+  const { mode, systemMode, setMode } = useColorScheme();
 
   const [showEditor, setShowEditor] = React.useState(false);
   const [showCanvas, setShowCanvas] = React.useState(false);
+  const [keybindsOpen, setKeybindsOpen] = React.useState(false);
+
+  const chatPanelRef = React.useRef<ChatPanelHandle>(null);
 
   const startGuidedCreation = () => {
     if (!apiToken.trim()) return;
     dispatch(sendMessage('Hilf mir bitte ein Arbeitsblatt zu erstellen.', 'user'));
   };
 
+  const isDark = (mode === 'system' ? systemMode : mode) === 'dark';
+
+  useEditorKeybinds({
+    onFocusInput: () => chatPanelRef.current?.focusInput(),
+    onToggleRecording: () => chatPanelRef.current?.toggleRecording(),
+    onNewConversation: () => dispatch(chatCleared()),
+    onToggleTheme: () => setMode(isDark ? 'light' : 'dark'),
+    onShowKeybinds: () => setKeybindsOpen((v) => !v),
+  });
+
   return (
     <>
       <title>{metadata.title}</title>
       <DatenschutzDialog />
+      <KeybindsDialog open={keybindsOpen} onClose={() => setKeybindsOpen(false)} />
 
       <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <EditorHeader
-          showEditor={showEditor}
-          showCanvas={showCanvas}
-          onToggleEditor={() => setShowEditor((v) => !v)}
-          onToggleCanvas={() => setShowCanvas((v) => !v)}
-        />
+        <EditorHeader onShowKeybinds={() => setKeybindsOpen(true)} />
 
         <Box sx={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
           {/* Left drawer: Editor */}
@@ -162,7 +182,7 @@ function EditorPage() {
                 }),
             }}
           >
-            <ChatPanel onStartGuidedCreation={startGuidedCreation} />
+            <ChatPanel ref={chatPanelRef} onStartGuidedCreation={startGuidedCreation} />
           </Box>
 
           {/* Pull tab: Vorschau */}

@@ -3,10 +3,8 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import Badge from '@mui/material/Badge';
 import Button from '@mui/material/Button';
-import Divider from '@mui/material/Divider';
 import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
-import { useColorScheme } from '@mui/material/styles';
 
 import { Iconify } from 'src/components/iconify';
 import { useSelector, useDispatch } from 'src/state';
@@ -20,22 +18,10 @@ import ThemeToggle from 'src/components/theme/theme-toggle';
 // ----------------------------------------------------------------------
 
 type EditorHeaderProps = {
-  showEditor: boolean;
-  showCanvas: boolean;
-  onToggleEditor: () => void;
-  onToggleCanvas: () => void;
+  onShowKeybinds: () => void;
 };
 
-export function EditorHeader({
-  showEditor,
-  showCanvas,
-  onToggleEditor,
-  onToggleCanvas,
-}: EditorHeaderProps) {
-  const { mode, systemMode, setMode } = useColorScheme();
-  const resolvedMode = mode === 'system' ? systemMode : mode;
-  const isDark = resolvedMode === 'dark';
-
+export function EditorHeader({ onShowKeybinds }: EditorHeaderProps) {
   const dispatch = useDispatch();
   const apiToken = useSelector(selectApiToken);
 
@@ -102,6 +88,15 @@ export function EditorHeader({
               KI-Einstellungen
             </Button>
           </Badge>
+          <Button
+            size="large"
+            variant="text"
+            color="inherit"
+            startIcon={<Iconify icon="solar:keyboard-bold" width={18} />}
+            onClick={onShowKeybinds}
+          >
+            Tastenkürzel
+          </Button>
           <ThemeToggle />
         </Box>
       </Box>
