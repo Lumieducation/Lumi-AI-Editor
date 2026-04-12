@@ -1,7 +1,5 @@
 import * as React from 'react';
 
-import { pdf } from '@react-pdf/renderer';
-
 import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
@@ -17,9 +15,14 @@ import { Iconify } from 'src/components/iconify';
 import { useSelector } from 'src/state';
 import { selectTitle, selectOrderedContent, selectHasContent } from 'src/state/lumi-editor';
 
-import { WorksheetPDF } from './worksheet-pdf';
-
 import type { Content } from '../types';
+
+// ----------------------------------------------------------------------
+
+type PdfModules = {
+  pdf: typeof import('@react-pdf/renderer')['pdf'];
+  WorksheetPDF: typeof import('./worksheet-pdf')['WorksheetPDF'];
+};
 
 // ----------------------------------------------------------------------
 
@@ -69,6 +72,18 @@ export function PreviewCanvas({ onClose }: { onClose: () => void }) {
   const hasContent = useSelector(selectHasContent);
   const isEmpty = !title && content.length === 0;
 
+  const pdfModules = React.useRef<PdfModules | null>(null);
+
+  const preloadPdf = () => {
+    if (pdfModules.current) return;
+    Promise.all([
+      import('@react-pdf/renderer'),
+      import('./worksheet-pdf'),
+    ]).then(([{ pdf }, { WorksheetPDF }]) => {
+      pdfModules.current = { pdf, WorksheetPDF };
+    });
+  };
+
   const [downloadLoading, setDownloadLoading] = React.useState(false);
   const [snackbar, setSnackbar] = React.useState<{
     open: boolean;
@@ -76,9 +91,20 @@ export function PreviewCanvas({ onClose }: { onClose: () => void }) {
     severity: 'success' | 'error';
   }>({ open: false, message: '', severity: 'success' });
 
+  const loadPdfModules = async (): Promise<PdfModules> => {
+    if (pdfModules.current) return pdfModules.current;
+    const [{ pdf }, { WorksheetPDF }] = await Promise.all([
+      import('@react-pdf/renderer'),
+      import('./worksheet-pdf'),
+    ]);
+    pdfModules.current = { pdf, WorksheetPDF };
+    return pdfModules.current;
+  };
+
   const handleDownload = async () => {
     setDownloadLoading(true);
     try {
+      const { pdf, WorksheetPDF } = await loadPdfModules();
       const blob = await pdf(<WorksheetPDF title={title} content={content} />).toBlob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -169,6 +195,7 @@ export function PreviewCanvas({ onClose }: { onClose: () => void }) {
           <Button
             variant="contained"
             fullWidth
+            onMouseEnter={preloadPdf}
             startIcon={
               downloadLoading ? (
                 <CircularProgress size={18} color="inherit" />
