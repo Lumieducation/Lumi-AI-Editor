@@ -27,17 +27,17 @@ export function useSpeech({ onTranscript }: UseSpeechOptions): UseSpeechReturn {
   const [isSpeaking, setIsSpeaking] = React.useState(false);
   const [speakingId, setSpeakingId] = React.useState<string | null>(null);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const recognitionRef = React.useRef<any>(null);
   const onTranscriptRef = React.useRef(onTranscript);
   onTranscriptRef.current = onTranscript;
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   type SpeechRecognitionCtor = new () => any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const SpeechRecognitionImpl: SpeechRecognitionCtor | undefined =
     typeof window !== 'undefined'
-      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ?  
         (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition
       : undefined;
 
@@ -53,7 +53,7 @@ export function useSpeech({ onTranscript }: UseSpeechOptions): UseSpeechReturn {
     recognition.maxAlternatives = 1;
     recognition.continuous = false;
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     recognition.onresult = (event: any) => {
       const transcript = event.results[0][0].transcript;
       onTranscriptRef.current(transcript);
