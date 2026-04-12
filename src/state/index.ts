@@ -5,6 +5,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { useDispatch as useReduxDispatch, useSelector as useReduxSelector } from 'react-redux';
 
 import chatReducer from './chat/reducer';
+import onboardingReducer from './onboarding/onboardingSlice';
 import lumiEditorReducer from './lumi-editor/lumiEditorSlice';
 
 // ----------------------------------------------------------------------
@@ -24,12 +25,18 @@ const localStoragePersistenceMiddleware: Middleware = (storeApi) => (next) => (a
       localStorage.setItem('api_token', apiConfig.apiToken);
     }
   }
+  if (action.type === 'onboarding/onboardingCompleted') {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('onboarding_completed', JSON.stringify(true));
+    }
+  }
   return result;
 };
 
 const rootReducer = combineReducers({
   chat: chatReducer,
   lumiEditor: lumiEditorReducer,
+  onboarding: onboardingReducer,
 });
 
 const store = configureStore({

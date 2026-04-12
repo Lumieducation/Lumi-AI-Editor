@@ -9,6 +9,8 @@ import { useSelector, useDispatch } from 'src/state';
 import { buildSystemPrompt } from 'src/state/chat/prompts';
 import { chatReadAloudToggled } from 'src/state/chat/actions';
 import { CHAT_SYSTEM_PROMPT_CHANGED } from 'src/state/chat/action-types';
+import { onboardingCompleted } from 'src/state/onboarding/onboardingSlice';
+import { selectIsOnboardingMode } from 'src/state/onboarding/onboardingSelectors';
 import {
   generateText,
   generateQuestion,
@@ -16,8 +18,8 @@ import {
 import {
   selectChatLoading,
   selectChatMessages,
-  selectCustomSystemPrompt,
   selectReadAloudEnabled,
+  selectCustomSystemPrompt,
 } from 'src/state/chat/selectors';
 import {
   selectTitle,
@@ -50,6 +52,7 @@ import { EditorCanvas } from './components/editor-canvas';
 import { AIChatHandle } from './components/ai-chat-handle';
 import { AIChatDrawer } from './components/ai-chat-drawer';
 import { TurnIntoMenu } from './components/turn-into-menu';
+import { OnboardingChat } from './components/onboarding-chat';
 import { SystemPromptDialog } from './components/system-prompt-dialog';
 import { generateH5PPackage, downloadH5PPackage } from '../../utils/h5p-generator';
 
@@ -70,6 +73,14 @@ function EditorPage() {
   const chatMessages = useSelector(selectChatMessages);
   const customSystemPrompt = useSelector(selectCustomSystemPrompt);
   const readAloudEnabled = useSelector(selectReadAloudEnabled);
+  const isOnboardingMode = useSelector(selectIsOnboardingMode);
+
+  // Auto-transition out of onboarding when the AI creates worksheet content
+  React.useEffect(() => {
+    if (isOnboardingMode && content.length > 0) {
+      dispatch(onboardingCompleted());
+    }
+  }, [isOnboardingMode, content.length, dispatch]);
 
   // Local UI state - System Prompt Dialog
   const [systemPromptDialogOpen, setSystemPromptDialogOpen] = React.useState(false);
@@ -295,110 +306,128 @@ function EditorPage() {
     menus.setTurnIntoMenuAnchor(null);
   };
 
+  const sharedChatProps = {
+    apiToken,
+    chatMessages,
+    chatInput,
+    chatLoading,
+    chatMessagesEndRef,
+    readAloudEnabled,
+    isListening: speech.isListening,
+    isSpeaking: speech.isSpeaking,
+    speakingMessageId: speech.speakingId,
+    sttSupported: speech.sttSupported,
+    ttsSupported: speech.ttsSupported,
+    onChatInputChange: setChatInput,
+    onSendMessage: handleSendChatMessage,
+    onSuggestionClick: (text: string) => dispatch(sendMessage(text, 'user')),
+    onReadAloudToggle: () => dispatch(chatReadAloudToggled()),
+    onMicClick: () => {
+      if (speech.isListening) {
+        speech.stopListening();
+      } else {
+        speech.startListening();
+      }
+    },
+    onSpeakMessage: speech.speak,
+    onStopSpeaking: speech.stopSpeaking,
+  };
+
+  const headerProps = {
+    provider,
+    apiEndpoint,
+    apiToken,
+    hasCustomSystemPrompt: customSystemPrompt !== null,
+    downloadLoading,
+    hasContent,
+    onProviderChange: (newProvider: typeof provider) => dispatch(providerChanged(newProvider)),
+    onEndpointChange: (endpoint: string) => dispatch(apiEndpointChanged(endpoint)),
+    onTokenChange: (token: string) => dispatch(apiTokenChanged(token)),
+    onSystemPromptEdit: () => setSystemPromptDialogOpen(true),
+    onDownload: handleDownload,
+  };
+
   return (
     <>
       <title>{metadata.title}</title>
 
-      {/* Main Content Area */}
-      <Box
-        sx={{
-          minHeight: '100vh',
-          pr: chatDrawerOpen ? `${drawerWidth}px` : 0,
-          transition: (theme) =>
-            theme.transitions.create('padding-right', {
-              easing: theme.transitions.easing.sharp,
-              duration: theme.transitions.duration.leavingScreen,
-            }),
-        }}
-      >
-        {/* Header */}
-        <EditorHeader
-          provider={provider}
-          apiEndpoint={apiEndpoint}
-          apiToken={apiToken}
-          hasCustomSystemPrompt={customSystemPrompt !== null}
-          downloadLoading={downloadLoading}
-          hasContent={hasContent}
-          onProviderChange={(newProvider) => dispatch(providerChanged(newProvider))}
-          onEndpointChange={(endpoint) => dispatch(apiEndpointChanged(endpoint))}
-          onTokenChange={(token) => dispatch(apiTokenChanged(token))}
-          onSystemPromptEdit={() => setSystemPromptDialogOpen(true)}
-          onDownload={handleDownload}
-        />
+      {isOnboardingMode ? (
+        /* ── Onboarding mode: chat centered, editor hidden ── */
+        <Box sx={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
+          <EditorHeader {...headerProps} />
+          <OnboardingChat
+            {...sharedChatProps}
+            onSkipToEditor={() => dispatch(onboardingCompleted())}
+          />
+        </Box>
+      ) : (
+        /* ── Normal editor mode ── */
+        <>
+          {/* Main Content Area */}
+          <Box
+            sx={{
+              minHeight: '100vh',
+              pr: chatDrawerOpen ? `${drawerWidth}px` : 0,
+              transition: (theme) =>
+                theme.transitions.create('padding-right', {
+                  easing: theme.transitions.easing.sharp,
+                  duration: theme.transitions.duration.leavingScreen,
+                }),
+            }}
+          >
+            {/* Header */}
+            <EditorHeader {...headerProps} />
 
-        {/* Editor Canvas */}
-        <EditorCanvas
-          title={title}
-          content={content}
-          generatingSkeletons={generatingSkeletons}
-          focusedTextId={focusState.focusedTextId}
-          focusedMCQId={focusState.focusedMCQId}
-          mcqTextValue={focusState.mcqTextValue}
-          dropTargetId={dragDrop.dropTargetId}
-          dropPosition={dragDrop.dropPosition}
-          onTitleChange={(newTitle) => dispatch(worksheetTitleChanged(newTitle))}
-          onContentUpdate={(id, updates) => dispatch(worksheetContentUpdated({ id, updates }))}
-          onDeleteContent={(id) => dispatch(worksheetContentDeleted(id))}
-          onAddBelowClick={(e, contentId) =>
-            menus.setCommandMenu({ anchor: e.currentTarget, contentId, mode: 'addBelow' })
-          }
-          onContentMenuClick={(e, contentId) =>
-            menus.setContentMenu({ anchor: e.currentTarget, contentId })
-          }
-          onDragStart={dragDrop.handleDragStart}
-          onDragEnd={() => dragDrop.setDragId(null)}
-          onDragOver={dragDrop.handleDragOver}
-          onDrop={dragDrop.handleDrop}
-          onTextFocus={focusState.setFocusedTextId}
-          onTextBlur={() => focusState.setFocusedTextId(null)}
-          onMCQFocus={(id, textValue) => {
-            focusState.setFocusedMCQId(id);
-            focusState.setMcqTextValue(textValue);
-          }}
-          onMCQBlur={() => focusState.setFocusedMCQId(null)}
-          onMCQTextChange={focusState.setMcqTextValue}
-          onStartGuidedCreation={startGuidedCreation}
-          onWelcomeContentCreate={handleWelcomeContentCreate}
-          onOpenAiQuestionDialog={() => handleGenerateQuestion('create', null)}
-          onOpenAiTextDialog={() => handleGenerateText('create', null)}
-        />
+            {/* Editor Canvas */}
+            <EditorCanvas
+              title={title}
+              content={content}
+              generatingSkeletons={generatingSkeletons}
+              focusedTextId={focusState.focusedTextId}
+              focusedMCQId={focusState.focusedMCQId}
+              mcqTextValue={focusState.mcqTextValue}
+              dropTargetId={dragDrop.dropTargetId}
+              dropPosition={dragDrop.dropPosition}
+              onTitleChange={(newTitle) => dispatch(worksheetTitleChanged(newTitle))}
+              onContentUpdate={(id, updates) => dispatch(worksheetContentUpdated({ id, updates }))}
+              onDeleteContent={(id) => dispatch(worksheetContentDeleted(id))}
+              onAddBelowClick={(e, contentId) =>
+                menus.setCommandMenu({ anchor: e.currentTarget, contentId, mode: 'addBelow' })
+              }
+              onContentMenuClick={(e, contentId) =>
+                menus.setContentMenu({ anchor: e.currentTarget, contentId })
+              }
+              onDragStart={dragDrop.handleDragStart}
+              onDragEnd={() => dragDrop.setDragId(null)}
+              onDragOver={dragDrop.handleDragOver}
+              onDrop={dragDrop.handleDrop}
+              onTextFocus={focusState.setFocusedTextId}
+              onTextBlur={() => focusState.setFocusedTextId(null)}
+              onMCQFocus={(id, textValue) => {
+                focusState.setFocusedMCQId(id);
+                focusState.setMcqTextValue(textValue);
+              }}
+              onMCQBlur={() => focusState.setFocusedMCQId(null)}
+              onMCQTextChange={focusState.setMcqTextValue}
+              onStartGuidedCreation={startGuidedCreation}
+              onWelcomeContentCreate={handleWelcomeContentCreate}
+              onOpenAiQuestionDialog={() => handleGenerateQuestion('create', null)}
+              onOpenAiTextDialog={() => handleGenerateText('create', null)}
+            />
 
-        {/* AI Chat Handle */}
-        {!chatDrawerOpen && <AIChatHandle onClick={() => setChatDrawerOpen(true)} />}
-      </Box>
+            {/* AI Chat Handle */}
+            {!chatDrawerOpen && <AIChatHandle onClick={() => setChatDrawerOpen(true)} />}
+          </Box>
 
-      {/* AI Chat Drawer */}
-      <AIChatDrawer
-        open={chatDrawerOpen}
-        apiToken={apiToken}
-        chatMessages={chatMessages}
-        chatInput={chatInput}
-        chatLoading={chatLoading}
-        chatMessagesEndRef={chatMessagesEndRef}
-        readAloudEnabled={readAloudEnabled}
-        isListening={speech.isListening}
-        isSpeaking={speech.isSpeaking}
-        speakingMessageId={speech.speakingId}
-        sttSupported={speech.sttSupported}
-        ttsSupported={speech.ttsSupported}
-        onClose={() => setChatDrawerOpen(false)}
-        onChatInputChange={setChatInput}
-        onSendMessage={handleSendChatMessage}
-        onStartGuidedCreation={startGuidedCreation}
-        onSuggestionClick={(text) => {
-          dispatch(sendMessage(text, 'user'));
-        }}
-        onReadAloudToggle={() => dispatch(chatReadAloudToggled())}
-        onMicClick={() => {
-          if (speech.isListening) {
-            speech.stopListening();
-          } else {
-            speech.startListening();
-          }
-        }}
-        onSpeakMessage={speech.speak}
-        onStopSpeaking={speech.stopSpeaking}
-      />
+          {/* AI Chat Drawer */}
+          <AIChatDrawer
+            {...sharedChatProps}
+            open={chatDrawerOpen}
+            onClose={() => setChatDrawerOpen(false)}
+            onStartGuidedCreation={startGuidedCreation}
+          />
+        </>
+      )}
 
       {/* Command Menu */}
       <CommandMenu
