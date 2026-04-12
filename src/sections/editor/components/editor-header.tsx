@@ -6,6 +6,7 @@ import Badge from '@mui/material/Badge';
 import Button from '@mui/material/Button';
 import Tooltip from '@mui/material/Tooltip';
 import Snackbar from '@mui/material/Snackbar';
+import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
 import CircularProgress from '@mui/material/CircularProgress';
 import { useColorScheme } from '@mui/material/styles';
@@ -20,7 +21,19 @@ import { SystemPromptDialog } from './system-prompt-dialog';
 
 // ----------------------------------------------------------------------
 
-export function EditorHeader() {
+type EditorHeaderProps = {
+  showEditor: boolean;
+  showCanvas: boolean;
+  onToggleEditor: () => void;
+  onToggleCanvas: () => void;
+};
+
+export function EditorHeader({
+  showEditor,
+  showCanvas,
+  onToggleEditor,
+  onToggleCanvas,
+}: EditorHeaderProps) {
   const { mode, systemMode, setMode } = useColorScheme();
   const resolvedMode = mode === 'system' ? systemMode : mode;
   const isDark = resolvedMode === 'dark';
@@ -62,50 +75,78 @@ export function EditorHeader() {
       <Box
         sx={{
           display: 'flex',
-          justifyContent: 'space-between',
           alignItems: 'center',
-          px: 3,
-          py: 2,
+          px: 2,
+          py: 1,
           borderBottom: 1,
           borderColor: 'divider',
+          gap: 0.5,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-          <Tooltip title={apiToken ? 'KI-Einstellungen' : 'KI-Einstellungen – API-Token fehlt'}>
-            <Badge
-              variant="dot"
-              color="error"
-              invisible={!!apiToken}
-              overlap="circular"
-              anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-            >
-              <IconButton onClick={() => setAiSettingsDialogOpen(true)}>
-                <Iconify icon="solar:settings-bold-duotone" width={22} />
-              </IconButton>
-            </Badge>
-          </Tooltip>
-
-          <Tooltip title={isDark ? 'Helles Design' : 'Dunkles Design'}>
-            <IconButton onClick={() => setMode(isDark ? 'light' : 'dark')}>
-              <Iconify icon={isDark ? 'solar:sun-bold' : 'solar:moon-bold'} width={22} />
+        {/* Settings & theme */}
+        <Tooltip title={apiToken ? 'KI-Einstellungen' : 'KI-Einstellungen – API-Token fehlt'}>
+          <Badge
+            variant="dot"
+            color="error"
+            invisible={!!apiToken}
+            overlap="circular"
+            anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+          >
+            <IconButton size="small" onClick={() => setAiSettingsDialogOpen(true)}>
+              <Iconify icon="solar:settings-bold-duotone" width={20} />
             </IconButton>
-          </Tooltip>
-        </Box>
+          </Badge>
+        </Tooltip>
 
-        <Button
-          variant="contained"
-          startIcon={
-            downloadLoading ? (
-              <CircularProgress size={20} color="inherit" />
-            ) : (
-              <Iconify icon="solar:download-bold" />
-            )
-          }
-          onClick={handleDownload}
-          disabled={!hasContent || downloadLoading}
-        >
-          {downloadLoading ? 'Wird vorbereitet...' : 'Herunterladen'}
-        </Button>
+        <Tooltip title={isDark ? 'Helles Design' : 'Dunkles Design'}>
+          <IconButton size="small" onClick={() => setMode(isDark ? 'light' : 'dark')}>
+            <Iconify icon={isDark ? 'solar:sun-bold' : 'solar:moon-bold'} width={20} />
+          </IconButton>
+        </Tooltip>
+
+        <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
+
+        {/* Panel toggles */}
+        <Tooltip title={showEditor ? 'Editor ausblenden' : 'Editor einblenden'}>
+          <IconButton
+            size="small"
+            onClick={onToggleEditor}
+            color={showEditor ? 'primary' : 'default'}
+            aria-pressed={showEditor}
+          >
+            <Iconify icon="solar:pen-bold" width={20} />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title={showCanvas ? 'Vorschau ausblenden' : 'Vorschau einblenden'}>
+          <IconButton
+            size="small"
+            onClick={onToggleCanvas}
+            color={showCanvas ? 'primary' : 'default'}
+            aria-pressed={showCanvas}
+          >
+            <Iconify icon="solar:eye-bold" width={20} />
+          </IconButton>
+        </Tooltip>
+
+        {/* Download (right-aligned) */}
+        <Box sx={{ ml: 'auto' }}>
+          <Button
+            variant="contained"
+            size="small"
+            startIcon={
+              downloadLoading ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : (
+                <Iconify icon="solar:download-bold" width={16} />
+              )
+            }
+            onClick={handleDownload}
+            disabled={!hasContent || downloadLoading}
+          >
+            {downloadLoading ? 'Wird vorbereitet...' : 'Herunterladen'}
+          </Button>
+        </Box>
       </Box>
 
       <AISettingsDialog
