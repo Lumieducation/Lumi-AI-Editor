@@ -62,11 +62,43 @@ export function EditorHeader({ onShowKeybinds }: EditorHeaderProps) {
               localStorage.setItem('sprache', e.target.value);
             }}
             inputProps={{ 'aria-label': 'Sprachniveau' }}
-            sx={{ fontSize: 14, width: 180 }}
+            sx={{ fontSize: 14, width: 190 }}
+            renderValue={(value) => {
+              const options: Record<
+                string,
+                {
+                  icon:
+                    | 'solar:smile-square-outline'
+                    | 'solar:notebook-bookmark-linear'
+                    | 'solar:dna-outline';
+                  label: string;
+                }
+              > = {
+                leichte: { icon: 'solar:smile-square-outline', label: 'Leichte Sprache' },
+                standard: { icon: 'solar:notebook-bookmark-linear', label: 'Standard-Sprache' },
+                fach: { icon: 'solar:dna-outline', label: 'Fach-Sprache' },
+              };
+              const opt = options[value as string];
+              return (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Iconify icon={opt.icon} width={18} />
+                  {opt.label}
+                </Box>
+              );
+            }}
           >
-            <MenuItem value="leichte">Leichte Sprache</MenuItem>
-            <MenuItem value="standard">Standard Sprache</MenuItem>
-            <MenuItem value="fach">Fachsprache</MenuItem>
+            <MenuItem value="leichte" sx={{ gap: 1 }}>
+              <Iconify icon="solar:smile-square-outline" width={18} />
+              Leichte Sprache
+            </MenuItem>
+            <MenuItem value="standard" sx={{ gap: 1 }}>
+              <Iconify icon="solar:notebook-bookmark-linear" width={18} />
+              Standard-Sprache
+            </MenuItem>
+            <MenuItem value="fach" sx={{ gap: 1 }}>
+              <Iconify icon="solar:dna-outline" width={18} />
+              Fach-Sprache
+            </MenuItem>
           </Select>
         </Box>
 
